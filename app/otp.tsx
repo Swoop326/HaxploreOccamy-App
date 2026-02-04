@@ -1,0 +1,320 @@
+import React, { useEffect, useRef, useState } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  Alert,
+  Animated,
+} from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+
+/* 🔥 NGROK BASE URL */
+const API_BASE_URL =
+  "https://4ebdc965fbd7.ngrok-free.app";
+
+export default function Otp() {
+  const router = useRouter();
+
+  const {
+    mobile,
+    callingCode,
+    role,
+    distributorCode,
+  } = useLocalSearchParams<{
+    mobile: string;
+    callingCode: string;
+    role: string;
+    distributorCode?: string;
+  }>();
+
+  const [otp, setOtp] = useState(["", "", "", "", "", ""]);
+  const [loading, setLoading] = useState(false);
+  const [resendTimer, setResendTimer] = useState(30);
+
+  const inputs = useRef<(TextInput | null)[]>([]);
+
+  // 🔥 SHAKE animation
+  const shakeAnim = useRef(new Animated.Value(0)).current;
+
+  const triggerShake = () => {
+    Animated.sequence([
+      Animated.timing(shakeAnim, {
+        toValue: 10,
+        duration: 60,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnim, {
+        toValue: -10,
+        duration: 60,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnim, {
+        toValue: 10,
+        duration: 60,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnim, {
+        toValue: 0,
+        duration: 60,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
+  // ⏱ RESEND countdown
+  useEffect(() => {
+    if (resendTimer === 0) return;
+
+    const timer = setInterval(() => {
+      setResendTimer((v) => v - 1);
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [resendTimer]);
+
+  const handleChange = (val: string, index: number) => {
+    if (!/^\d?$/.test(val)) return;
+
+    const newOtp = [...otp];
+    newOtp[index] = val;
+    setOtp(newOtp);
+
+    if (val && index < 5) {
+      inputs.current[index + 1]?.focus();
+    }
+
+    if (!val && index > 0) {
+      inputs.current[index - 1]?.focus();
+    }
+  };
+
+  // ✅ VERIFY OTP (FIXED)
+  const verifyOtp = async () => {
+    if (otp.join("").length < 6) {
+      triggerShake();
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const res = await fetch(
+        `${API_BASE_URL}/auth/verify-otp`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mobile,
+            otp: otp.join(""),
+
+            // ⭐ IMPORTANT FOR DISTRIBUTOR
+            distributorCode:
+              role === "distributor"
+                ? distributorCode
+                : undefined,
+          }),
+        }
+      );
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        triggerShake();
+        setOtp(["", "", "", "", "", ""]);
+        inputs.current[0]?.focus();
+
+        Alert.alert(
+          "Error",
+          data.message || "OTP verification failed"
+        );
+        return;
+      }
+
+      // ✅ Redirect by BACKEND role
+      if (data.role === "admin") {
+        router.replace("/admin/home");
+      } else {
+        router.replace("/distributor/home");
+      }
+    } catch {
+      Alert.alert("Network error", "Server unreachable");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 🔁 RESEND OTP
+  const resendOtp = async () => {
+    try {
+      setResendTimer(30);
+
+      await fetch(
+        `${API_BASE_URL}/auth/send-otp`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mobile,
+            distributorCode:
+              role === "distributor"
+                ? distributorCode
+                : undefined,
+          }),
+        }
+      );
+
+      Alert.alert("OTP Sent", "New OTP sent successfully");
+    } catch {
+      Alert.alert("Error", "Unable to resend OTP");
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      {/* 🔙 BACK */}
+      <TouchableOpacity
+        style={styles.backBtn}
+        onPress={() => router.back()}
+      >
+        <Ionicons
+          name="arrow-back"
+          size={24}
+          color="#2E7D32"
+        />
+      </TouchableOpacity>
+
+      <Text style={styles.title}>Enter OTP</Text>
+
+      <Text style={styles.subtitle}>
+        Sent to +{callingCode} {mobile}
+      </Text>
+
+      {/* OTP BOXES */}
+      <Animated.View
+        style={[
+          styles.otpRow,
+          {
+            transform: [{ translateX: shakeAnim }],
+          },
+        ]}
+      >
+        {otp.map((digit, index) => (
+          <TextInput
+            key={index}
+            ref={(r: TextInput | null) => {
+              inputs.current[index] = r;
+            }}
+            style={styles.otpBox}
+            keyboardType="number-pad"
+            maxLength={1}
+            value={digit}
+            onChangeText={(v) =>
+              handleChange(v, index)
+            }
+          />
+        ))}
+      </Animated.View>
+
+      {/* VERIFY */}
+      <TouchableOpacity
+        style={styles.verifyBtn}
+        onPress={verifyOtp}
+        disabled={loading}
+      >
+        <Text style={styles.verifyText}>
+          {loading ? "Verifying..." : "Verify OTP"}
+        </Text>
+      </TouchableOpacity>
+
+      {/* RESEND */}
+      <View style={styles.resendBox}>
+        {resendTimer > 0 ? (
+          <Text style={styles.timerText}>
+            Resend OTP in {resendTimer}s
+          </Text>
+        ) : (
+          <TouchableOpacity onPress={resendOtp}>
+            <Text style={styles.resendText}>
+              Resend OTP
+            </Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#F4FBF6",
+    justifyContent: "center",
+    padding: 24,
+  },
+
+  backBtn: {
+    position: "absolute",
+    top: 50,
+    left: 20,
+  },
+
+  title: {
+    fontSize: 26,
+    fontWeight: "700",
+    color: "#2E7D32",
+    textAlign: "center",
+  },
+
+  subtitle: {
+    textAlign: "center",
+    color: "#666",
+    marginBottom: 30,
+  },
+
+  otpRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 20,
+  },
+
+  otpBox: {
+    width: 48,
+    height: 54,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#CDE8D5",
+    backgroundColor: "#fff",
+    textAlign: "center",
+    fontSize: 18,
+  },
+
+  verifyBtn: {
+    backgroundColor: "#2E7D32",
+    padding: 16,
+    borderRadius: 14,
+  },
+
+  verifyText: {
+    color: "#fff",
+    textAlign: "center",
+    fontWeight: "700",
+    fontSize: 16,
+  },
+
+  resendBox: {
+    marginTop: 18,
+    alignItems: "center",
+  },
+
+  resendText: {
+    color: "#2E7D32",
+    fontWeight: "700",
+  },
+
+  timerText: {
+    color: "#888",
+  },
+});
