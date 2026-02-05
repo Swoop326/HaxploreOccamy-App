@@ -18,7 +18,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 
 /* 🔥 YOUR BACKEND */
-const API_BASE_URL = "https://7a5e-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://248d-103-97-104-149.ngrok-free.app";
 
 export default function ManageDistributors() {
   const router = useRouter();
@@ -29,7 +29,7 @@ export default function ManageDistributors() {
   /* ================= CREATE ================= */
 
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [mobile, setMobile] = useState("");
   const [stateName, setStateName] = useState("");
   const [district, setDistrict] = useState("");
   const [aadhaar, setAadhaar] = useState("");
@@ -95,7 +95,7 @@ export default function ManageDistributors() {
   /* ================= CREATE ================= */
 
   const createDistributor = async () => {
-    if (!name || !phone || !stateName || !district || !aadhaar) {
+    if (!name || !mobile || !stateName || !district || !aadhaar) {
       Alert.alert("Error", "Fill all fields");
       return;
     }
@@ -115,7 +115,7 @@ export default function ManageDistributors() {
           },
           body: JSON.stringify({
             name,
-            phone,
+            mobile,
             state: stateName,
             district,
             aadhaar,
@@ -134,7 +134,7 @@ export default function ManageDistributors() {
       setSuccessModal(true);
 
       setName("");
-      setPhone("");
+      setMobile("");
       setStateName("");
       setDistrict("");
       setAadhaar("");
@@ -240,7 +240,7 @@ export default function ManageDistributors() {
               <Text style={styles.sectionTitle}>Create Distributor</Text>
 
               <TextInput placeholder="Name" style={styles.input} value={name} onChangeText={setName} />
-              <TextInput placeholder="Phone Number" keyboardType="number-pad" style={styles.input} value={phone} onChangeText={setPhone} maxLength={10} />
+              <TextInput placeholder="Mobile Number" keyboardType="number-pad" style={styles.input} value={mobile} onChangeText={setMobile} maxLength={10} />
               <TextInput placeholder="State" style={styles.input} value={stateName} onChangeText={setStateName} />
               <TextInput placeholder="District" style={styles.input} value={district} onChangeText={setDistrict} />
               <TextInput placeholder="Aadhaar Number" keyboardType="number-pad" style={styles.input} value={aadhaar} onChangeText={setAadhaar} maxLength={12} />

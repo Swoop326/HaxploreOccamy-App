@@ -17,7 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 /* 🔥 BACKEND BASE */
-const API_BASE_URL = "https://4ebdc965fbd7.ngrok-free.app";
+const API_BASE_URL = "https://248d-103-97-104-149.ngrok-free.app";
 
 export default function DistributorHome() {
   const router = useRouter();
@@ -40,6 +40,30 @@ export default function DistributorHome() {
 
   const getToken = async () => {
     return await AsyncStorage.getItem("authToken");
+  };
+
+  /* ================= FETCH DISTRIBUTOR INFO ================= */
+
+  const fetchDistributorMe = async () => {
+    try {
+      const token = await getToken();
+      if (!token) return;
+
+      const res = await fetch(`${API_BASE_URL}/distributor/me`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) return;
+
+      // 👇 adjust key if backend sends different name
+      setDistributorCode(data.distributorCode || data.code || "");
+    } catch {
+      console.log("Distributor ME API failed");
+    }
   };
 
   /* ================= FETCH DASHBOARD ================= */
@@ -76,7 +100,6 @@ export default function DistributorHome() {
         pending: data.pendingCount || 0,
       });
 
-      setDistributorCode(data.distributorCode || "");
       setFieldWork(data.fieldWorkActive || false);
     } catch {
       Alert.alert("Network Error", "Server unreachable");
@@ -87,9 +110,10 @@ export default function DistributorHome() {
 
   useEffect(() => {
     fetchDashboard();
+    fetchDistributorMe(); // 🔥 HEADER DATA
   }, []);
 
-  /* ================= FIELD WORK ================= */
+  /* ================= FIELD WORK TOGGLE ================= */
 
   const toggleFieldWork = async (value: boolean) => {
     try {
@@ -98,15 +122,13 @@ export default function DistributorHome() {
       const token = await getToken();
       if (!token) return;
 
-      const res = await fetch(`${API_BASE_URL}/distributor/field-work`, {
+      const endpoint = value ? "/work/start" : "/work/end";
+
+      const res = await fetch(`${API_BASE_URL}${endpoint}`, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          status: value ? "start" : "end",
-        }),
       });
 
       const data = await res.json();
@@ -125,9 +147,7 @@ export default function DistributorHome() {
 
   const renderVisits = (filter: string) =>
     visits
-      .filter((v) =>
-        filter === "today" ? true : v.status === filter
-      )
+      .filter((v) => (filter === "today" ? true : v.status === filter))
       .map((v) => (
         <View key={v.id} style={styles.activityCard}>
           <Text style={styles.activityTitle}>{v.name}</Text>
@@ -150,7 +170,7 @@ export default function DistributorHome() {
       <SafeAreaView edges={["top"]} style={styles.headerSafe}>
         <View style={styles.header}>
           <Text style={styles.headerText}>
-            Distributor Code: {distributorCode || "---"}
+            Distributor ID : {distributorCode || "---"}
           </Text>
 
           <Ionicons
@@ -236,11 +256,10 @@ export default function DistributorHome() {
               {/* QUICK ACTIONS */}
               <Text style={styles.sectionTitle}>Quick Actions</Text>
 
-              {/* 👉 START NEW VISIT */}
               <TouchableOpacity
                 style={styles.actionCard}
                 onPress={() =>
-                  router.push("/distributor/start-new-visit")
+                  router.push("/distributor/pending-visits")
                 }
               >
                 <Ionicons
@@ -251,7 +270,6 @@ export default function DistributorHome() {
                 <Text style={styles.actionText}>Start New Visit</Text>
               </TouchableOpacity>
 
-              {/* 👉 ROUTE MAP */}
               <TouchableOpacity
                 style={[styles.actionCard, styles.actionGreen]}
                 onPress={() =>

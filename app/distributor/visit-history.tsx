@@ -15,7 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
 /* 🔥 BACKEND BASE */
-const API_BASE_URL = "https://4ebdc965fbd7.ngrok-free.app";
+const API_BASE_URL = "https://248d-103-97-104-149.ngrok-free.app";
 
 export default function VisitHistory() {
   const router = useRouter();

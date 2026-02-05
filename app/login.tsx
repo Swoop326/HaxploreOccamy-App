@@ -15,7 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 /* 🔥 NGROK BASE URL */
 const API_BASE_URL =
-  "https://7a5e-103-97-104-149.ngrok-free.app";
+  "https://248d-103-97-104-149.ngrok-free.app";
 
 export default function Login() {
   const router = useRouter();

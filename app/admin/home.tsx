@@ -14,7 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
 /* 🔥 BACKEND BASE */
-const API_BASE_URL = "https://7a5e-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://248d-103-97-104-149.ngrok-free.app";
 
 export default function AdminHome() {
   const router = useRouter();
@@ -80,7 +80,6 @@ export default function AdminHome() {
     <>
       <StatusBar backgroundColor="#1B5E20" barStyle="light-content" />
 
-      <SafeAreaView edges={["top"]} style={styles.safeTop} />
 
       <SafeAreaView style={styles.safe}>
         {/* ================= HEADER ================= */}
@@ -236,12 +235,9 @@ export default function AdminHome() {
   );
 }
 
-/* ================= STYLES (UNCHANGED LOOK) ================= */
+/*================= STYLES  ================= */
 
 const styles = StyleSheet.create({
-  safeTop: {
-    backgroundColor: "#1B5E20",
-  },
 
   safe: {
     flex: 1,

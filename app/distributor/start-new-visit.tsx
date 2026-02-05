@@ -17,7 +17,7 @@ import * as Location from "expo-location";
 import * as ImagePicker from "expo-image-picker";
 
 /* 🔥 BACKEND */
-const API_BASE_URL = "https://7a5e-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://248d-103-97-104-149.ngrok-free.app";
 
 export default function StartNewVisit() {
   const [loading, setLoading] = useState(false);
