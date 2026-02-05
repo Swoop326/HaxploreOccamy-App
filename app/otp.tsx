@@ -10,25 +10,21 @@ import {
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 /* 🔥 NGROK BASE URL */
-const API_BASE_URL =
-  "https://4ebdc965fbd7.ngrok-free.app";
+const API_BASE_URL = "https://7a5e-103-97-104-149.ngrok-free.app";
 
 export default function Otp() {
   const router = useRouter();
 
-  const {
-    mobile,
-    callingCode,
-    role,
-    distributorCode,
-  } = useLocalSearchParams<{
-    mobile: string;
-    callingCode: string;
-    role: string;
-    distributorCode?: string;
-  }>();
+  const { mobile, callingCode, role, distributorCode } =
+    useLocalSearchParams<{
+      mobile: string;
+      callingCode: string;
+      role: string;
+      distributorCode?: string;
+    }>();
 
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [loading, setLoading] = useState(false);
@@ -36,7 +32,8 @@ export default function Otp() {
 
   const inputs = useRef<(TextInput | null)[]>([]);
 
-  // 🔥 SHAKE animation
+  /* ================= SHAKE ================= */
+
   const shakeAnim = useRef(new Animated.Value(0)).current;
 
   const triggerShake = () => {
@@ -64,7 +61,8 @@ export default function Otp() {
     ]).start();
   };
 
-  // ⏱ RESEND countdown
+  /* ================= TIMER ================= */
+
   useEffect(() => {
     if (resendTimer === 0) return;
 
@@ -91,7 +89,8 @@ export default function Otp() {
     }
   };
 
-  // ✅ VERIFY OTP (FIXED)
+  /* ================= VERIFY OTP ================= */
+
   const verifyOtp = async () => {
     if (otp.join("").length < 6) {
       triggerShake();
@@ -101,23 +100,16 @@ export default function Otp() {
     try {
       setLoading(true);
 
-      const res = await fetch(
-        `${API_BASE_URL}/auth/verify-otp`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            mobile,
-            otp: otp.join(""),
-
-            // ⭐ IMPORTANT FOR DISTRIBUTOR
-            distributorCode:
-              role === "distributor"
-                ? distributorCode
-                : undefined,
-          }),
-        }
-      );
+      const res = await fetch(`${API_BASE_URL}/auth/verify-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mobile,
+          otp: otp.join(""),
+          distributorCode:
+            role === "distributor" ? distributorCode : undefined,
+        }),
+      });
 
       const data = await res.json();
 
@@ -126,14 +118,25 @@ export default function Otp() {
         setOtp(["", "", "", "", "", ""]);
         inputs.current[0]?.focus();
 
-        Alert.alert(
-          "Error",
-          data.message || "OTP verification failed"
-        );
+        Alert.alert("Error", data.message || "OTP verification failed");
         return;
       }
 
-      // ✅ Redirect by BACKEND role
+      /* ================= SAVE TOKEN ================= */
+
+      await AsyncStorage.setItem("authToken", data.token);
+
+      const t = await AsyncStorage.getItem("authToken");
+      console.log("TOKEN AFTER SAVE =", t);
+
+
+      await AsyncStorage.setItem("role", data.role);
+      await AsyncStorage.setItem("userId", data.userId);
+
+      console.log("TOKEN SAVED ✅", data.token);
+
+      /* ================= REDIRECT ================= */
+
       if (data.role === "admin") {
         router.replace("/admin/home");
       } else {
@@ -146,25 +149,21 @@ export default function Otp() {
     }
   };
 
-  // 🔁 RESEND OTP
+  /* ================= RESEND ================= */
+
   const resendOtp = async () => {
     try {
       setResendTimer(30);
 
-      await fetch(
-        `${API_BASE_URL}/auth/send-otp`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            mobile,
-            distributorCode:
-              role === "distributor"
-                ? distributorCode
-                : undefined,
-          }),
-        }
-      );
+      await fetch(`${API_BASE_URL}/auth/send-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mobile,
+          distributorCode:
+            role === "distributor" ? distributorCode : undefined,
+        }),
+      });
 
       Alert.alert("OTP Sent", "New OTP sent successfully");
     } catch {
@@ -174,16 +173,9 @@ export default function Otp() {
 
   return (
     <View style={styles.container}>
-      {/* 🔙 BACK */}
-      <TouchableOpacity
-        style={styles.backBtn}
-        onPress={() => router.back()}
-      >
-        <Ionicons
-          name="arrow-back"
-          size={24}
-          color="#2E7D32"
-        />
+      {/* BACK */}
+      <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
+        <Ionicons name="arrow-back" size={24} color="#2E7D32" />
       </TouchableOpacity>
 
       <Text style={styles.title}>Enter OTP</Text>
@@ -192,28 +184,24 @@ export default function Otp() {
         Sent to +{callingCode} {mobile}
       </Text>
 
-      {/* OTP BOXES */}
+      {/* OTP */}
       <Animated.View
         style={[
           styles.otpRow,
-          {
-            transform: [{ translateX: shakeAnim }],
-          },
+          { transform: [{ translateX: shakeAnim }] },
         ]}
       >
         {otp.map((digit, index) => (
           <TextInput
             key={index}
-            ref={(r: TextInput | null) => {
+            ref={(r) => {
               inputs.current[index] = r;
             }}
             style={styles.otpBox}
             keyboardType="number-pad"
             maxLength={1}
             value={digit}
-            onChangeText={(v) =>
-              handleChange(v, index)
-            }
+            onChangeText={(v) => handleChange(v, index)}
           />
         ))}
       </Animated.View>
@@ -237,15 +225,15 @@ export default function Otp() {
           </Text>
         ) : (
           <TouchableOpacity onPress={resendOtp}>
-            <Text style={styles.resendText}>
-              Resend OTP
-            </Text>
+            <Text style={styles.resendText}>Resend OTP</Text>
           </TouchableOpacity>
         )}
       </View>
     </View>
   );
 }
+
+/* ================= STYLES ================= */
 
 const styles = StyleSheet.create({
   container: {

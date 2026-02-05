@@ -1,4 +1,6 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
 import {
   View,
   Text,
@@ -11,27 +13,73 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
+/* 🔥 BACKEND BASE */
+const API_BASE_URL = "https://7a5e-103-97-104-149.ngrok-free.app";
+
 export default function AdminHome() {
   const router = useRouter();
 
-  const distributors = [
-    { id: "DIST-2041", name: "Rahul Sharma", status: "Active" },
-    { id: "DIST-2042", name: "Amit Verma", status: "Active" },
-    { id: "DIST-2043", name: "Suresh Patil", status: "Inactive" },
-  ];
+  /* ================= DASHBOARD METRICS ================= */
 
-  const visits = [
-    { id: 1, title: "Retailer Visit", status: "Completed" },
-    { id: 2, title: "Warehouse Check", status: "Pending" },
-    { id: 3, title: "Market Survey", status: "Pending" },
-  ];
+  const [stats, setStats] = useState({
+    totalDistributors: "--",
+    todayDistance: "--",
+    meetingsToday: "--",
+    farmersConverted: "--",
+    b2cSales: "--",
+    b2bSales: "--",
+  });
+
+  const [stateActivity, setStateActivity] = useState<any[]>([]);
+  const [monthlySummary, setMonthlySummary] = useState<any[]>([]);
+
+  /* ================= TOKEN ================= */
+
+  const getToken = async () => {
+    return await AsyncStorage.getItem("authToken");
+  };
+
+  /* ================= FETCH DASHBOARD ================= */
+
+  const fetchDashboard = async () => {
+    try {
+      const token = await getToken();
+
+      const res = await fetch(`${API_BASE_URL}/admin/dashboard/stats`, {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) return;
+
+      setStats({
+        totalDistributors: data.totalDistributors,
+        todayDistance: data.todayDistance,
+        meetingsToday: data.meetingsToday,
+        farmersConverted: data.farmersConverted,
+        b2cSales: data.b2cSales,
+        b2bSales: data.b2bSales,
+      });
+
+      setStateActivity(data.stateActivity || []);
+      setMonthlySummary(data.monthlySummary || []);
+    } catch (err) {
+      console.log("Dashboard API error", err);
+    }
+  };
+
+  useEffect(() => {
+    fetchDashboard();
+  }, []);
 
   return (
     <>
-      {/* STATUS BAR */}
       <StatusBar backgroundColor="#1B5E20" barStyle="light-content" />
 
-      {/* SAFE TOP */}
       <SafeAreaView edges={["top"]} style={styles.safeTop} />
 
       <SafeAreaView style={styles.safe}>
@@ -39,66 +87,93 @@ export default function AdminHome() {
         <View style={styles.header}>
           <Text style={styles.headerText}>Admin Dashboard</Text>
 
-          <View>
-            <Ionicons
-              name="notifications-outline"
-              size={24}
-              color="#fff"
-            />
-            <View style={styles.redDot} />
-          </View>
+          <Ionicons
+            name="notifications-outline"
+            size={24}
+            color="#fff"
+          />
         </View>
 
         {/* ================= BODY ================= */}
-        <ScrollView contentContainerStyle={{ paddingBottom: 130 }}>
-          {/* ===== SUMMARY ===== */}
+        <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
+          {/* ================= SUMMARY ================= */}
+
           <View style={styles.summaryRow}>
             <View style={styles.summaryCard}>
               <Text style={styles.summaryLabel}>
                 Total Distributors
               </Text>
-              <Text style={styles.summaryValue}>18</Text>
+              <Text style={styles.summaryValue}>
+                {stats.totalDistributors}
+              </Text>
             </View>
 
             <View style={styles.summaryCard}>
               <Text style={styles.summaryLabel}>
-                Today’s Visits
+                Distance Today (KM)
               </Text>
-              <Text style={styles.summaryValue}>42</Text>
+              <Text style={styles.summaryValue}>
+                {stats.todayDistance}
+              </Text>
             </View>
 
             <View style={styles.summaryCard}>
               <Text style={styles.summaryLabel}>
-                Pending Visits
+                Meetings Today
               </Text>
-              <Text
-                style={[
-                  styles.summaryValue,
-                  { color: "#F57C00" },
-                ]}
-              >
-                11
+              <Text style={styles.summaryValue}>
+                {stats.meetingsToday}
               </Text>
             </View>
           </View>
 
-          {/* ===== QUICK ACTIONS ===== */}
-          <Text style={styles.sectionTitle}>
-            Quick Actions
-          </Text>
+          {/* ================= SALES ================= */}
+
+          <View style={styles.summaryRow}>
+            <View style={styles.summaryCard}>
+              <Text style={styles.summaryLabel}>
+                B2C Sales
+              </Text>
+              <Text style={styles.summaryValue}>
+                {stats.b2cSales}
+              </Text>
+            </View>
+
+            <View style={styles.summaryCard}>
+              <Text style={styles.summaryLabel}>
+                B2B Sales
+              </Text>
+              <Text style={styles.summaryValue}>
+                {stats.b2bSales}
+              </Text>
+            </View>
+
+            <View style={styles.summaryCard}>
+              <Text style={styles.summaryLabel}>
+                Farmers Converted
+              </Text>
+              <Text style={styles.summaryValue}>
+                {stats.farmersConverted}
+              </Text>
+            </View>
+          </View>
+
+          {/* ================= QUICK ACTIONS ================= */}
+
+          <Text style={styles.sectionTitle}>Quick Actions</Text>
 
           <TouchableOpacity style={styles.actionCard}>
             <Ionicons
-              name="add-circle-outline"
+              name="person-add-outline"
               size={22}
               color="#1B5E20"
             />
             <Text style={styles.actionText}>
-              Assign New Visit
+              Manage Users & Roles
             </Text>
           </TouchableOpacity>
 
-          {/* 🔥 NAV TO MANAGE DISTRIBUTORS */}
+          {/* 🔥 DO NOT TOUCH */}
           <TouchableOpacity
             style={styles.actionCard}
             onPress={() =>
@@ -126,55 +201,32 @@ export default function AdminHome() {
             </Text>
           </TouchableOpacity>
 
-          {/* ===== DISTRIBUTOR ACTIVITY ===== */}
+          {/* ================= STATE ACTIVITY ================= */}
+
           <Text style={styles.sectionTitle}>
-            Distributor Activity
+            State-wise Activity
           </Text>
 
-          {distributors.map((d) => (
-            <View key={d.id} style={styles.listCard}>
-              <View>
-                <Text style={styles.listTitle}>
-                  {d.name}
-                </Text>
-                <Text style={styles.listSub}>
-                  {d.id}
-                </Text>
-              </View>
-
-              <Text
-                style={[
-                  styles.status,
-                  d.status === "Inactive" && {
-                    color: "#F57C00",
-                  },
-                ]}
-              >
-                {d.status}
-              </Text>
+          {stateActivity.map((s, i) => (
+            <View key={i} style={styles.listCard}>
+              <Text style={styles.listTitle}>{s.state}</Text>
+              <Text style={styles.status}>{s.count}</Text>
             </View>
           ))}
 
-          {/* ===== VISIT STATUS ===== */}
+          {/* ================= MONTHLY ================= */}
+
           <Text style={styles.sectionTitle}>
-            Visit Status
+            Monthly Summary
           </Text>
 
-          {visits.map((v) => (
-            <View key={v.id} style={styles.listCard}>
+          {monthlySummary.map((m, i) => (
+            <View key={i} style={styles.listCard}>
               <Text style={styles.listTitle}>
-                {v.title}
+                {m.month}
               </Text>
-
-              <Text
-                style={[
-                  styles.status,
-                  v.status === "Pending" && {
-                    color: "#F57C00",
-                  },
-                ]}
-              >
-                {v.status}
+              <Text style={styles.listSub}>
+                {m.meetings} meetings · {m.volume} kg sold
               </Text>
             </View>
           ))}
@@ -184,7 +236,7 @@ export default function AdminHome() {
   );
 }
 
-/* ================= STYLES ================= */
+/* ================= STYLES (UNCHANGED LOOK) ================= */
 
 const styles = StyleSheet.create({
   safeTop: {
@@ -211,16 +263,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
 
-  redDot: {
-    position: "absolute",
-    right: -2,
-    top: -2,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "red",
-  },
-
   summaryRow: {
     flexDirection: "row",
     justifyContent: "space-around",
@@ -242,14 +284,14 @@ const styles = StyleSheet.create({
   },
 
   summaryValue: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: "700",
     color: "#1B5E20",
   },
 
   sectionTitle: {
     marginLeft: 20,
-    marginTop: 24,
+    marginTop: 26,
     marginBottom: 6,
     fontWeight: "700",
     color: "#333",

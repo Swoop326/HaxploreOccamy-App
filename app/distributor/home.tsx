@@ -1,4 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useRouter } from "expo-router";
+
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   View,
   Text,
@@ -7,24 +10,124 @@ import {
   ScrollView,
   Switch,
   StatusBar,
+  Alert,
+  ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+/* 🔥 BACKEND BASE */
+const API_BASE_URL = "https://4ebdc965fbd7.ngrok-free.app";
+
 export default function DistributorHome() {
+  const router = useRouter();
+
   const [fieldWork, setFieldWork] = useState(false);
   const [activeView, setActiveView] = useState("home");
 
-  const visits = [
-    { id: 1, name: "Retailer Visit", status: "completed", time: "10:45 AM" },
-    { id: 2, name: "Warehouse Check", status: "pending", time: "09:20 AM" },
-    { id: 3, name: "Market Survey", status: "completed", time: "11:30 AM" },
-    { id: 4, name: "Distributor Meeting", status: "pending", time: "01:00 PM" },
-  ];
+  const [visits, setVisits] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const [summary, setSummary] = useState({
+    today: 0,
+    completed: 0,
+    pending: 0,
+  });
+
+  const [distributorCode, setDistributorCode] = useState("");
+
+  /* ================= TOKEN ================= */
+
+  const getToken = async () => {
+    return await AsyncStorage.getItem("authToken");
+  };
+
+  /* ================= FETCH DASHBOARD ================= */
+
+  const fetchDashboard = async () => {
+    try {
+      setLoading(true);
+
+      const token = await getToken();
+
+      if (!token) {
+        Alert.alert("Auth Error", "Token missing. Please login again.");
+        return;
+      }
+
+      const res = await fetch(`${API_BASE_URL}/distributor/stats`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        Alert.alert("Error", data.message || "Failed to load dashboard");
+        return;
+      }
+
+      setVisits(data.visits || []);
+
+      setSummary({
+        today: data.todayCount || 0,
+        completed: data.completedCount || 0,
+        pending: data.pendingCount || 0,
+      });
+
+      setDistributorCode(data.distributorCode || "");
+      setFieldWork(data.fieldWorkActive || false);
+    } catch {
+      Alert.alert("Network Error", "Server unreachable");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchDashboard();
+  }, []);
+
+  /* ================= FIELD WORK ================= */
+
+  const toggleFieldWork = async (value: boolean) => {
+    try {
+      setFieldWork(value);
+
+      const token = await getToken();
+      if (!token) return;
+
+      const res = await fetch(`${API_BASE_URL}/distributor/field-work`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          status: value ? "start" : "end",
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        Alert.alert("Error", data.message || "Failed");
+        setFieldWork(!value);
+      }
+    } catch {
+      Alert.alert("Network Error", "Server unreachable");
+      setFieldWork(!value);
+    }
+  };
+
+  /* ================= RENDER VISITS ================= */
 
   const renderVisits = (filter: string) =>
     visits
-      .filter((v) => (filter === "today" ? true : v.status === filter))
+      .filter((v) =>
+        filter === "today" ? true : v.status === filter
+      )
       .map((v) => (
         <View key={v.id} style={styles.activityCard}>
           <Text style={styles.activityTitle}>{v.name}</Text>
@@ -41,31 +144,36 @@ export default function DistributorHome() {
 
   return (
     <>
-      {/* ✅ STATUS BAR COLOR */}
       <StatusBar backgroundColor="#1B5E20" barStyle="light-content" />
 
-      {/* ✅ HEADER WITH SAFE AREA */}
+      {/* HEADER */}
       <SafeAreaView edges={["top"]} style={styles.headerSafe}>
         <View style={styles.header}>
           <Text style={styles.headerText}>
-            Distributor ID: DIST1001
+            Distributor Code: {distributorCode || "---"}
           </Text>
 
-          <View>
-            <Ionicons
-              name="notifications-outline"
-              size={24}
-              color="#fff"
-            />
-            <View style={styles.redDot} />
-          </View>
+          <Ionicons
+            name="notifications-outline"
+            size={24}
+            color="#fff"
+          />
         </View>
       </SafeAreaView>
 
-      {/* ================= BODY ================= */}
+      {/* BODY */}
       <SafeAreaView style={styles.safe}>
         <ScrollView contentContainerStyle={{ paddingBottom: 130 }}>
-          {activeView === "home" && (
+
+          {loading && (
+            <ActivityIndicator
+              size="large"
+              color="#1B5E20"
+              style={{ marginTop: 40 }}
+            />
+          )}
+
+          {!loading && activeView === "home" && (
             <>
               {/* SUMMARY */}
               <View style={styles.summaryRow}>
@@ -73,10 +181,8 @@ export default function DistributorHome() {
                   style={styles.summaryCard}
                   onPress={() => setActiveView("today")}
                 >
-                  <Text style={styles.summaryLabel}>
-                    Today’s Visits
-                  </Text>
-                  <Text style={styles.summaryValue}>12</Text>
+                  <Text style={styles.summaryLabel}>Today’s Visits</Text>
+                  <Text style={styles.summaryValue}>{summary.today}</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -90,7 +196,7 @@ export default function DistributorHome() {
                       { color: "#2E7D32" },
                     ]}
                   >
-                    9
+                    {summary.completed}
                   </Text>
                 </TouchableOpacity>
 
@@ -105,7 +211,7 @@ export default function DistributorHome() {
                       { color: "#F57C00" },
                     ]}
                   >
-                    3
+                    {summary.pending}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -113,17 +219,13 @@ export default function DistributorHome() {
               {/* FIELD WORK */}
               <View style={styles.sliderCard}>
                 <Text style={styles.sliderText}>
-                  {fieldWork
-                    ? "Field Work Started"
-                    : "Field Work Ended"}
+                  {fieldWork ? "Field Work Started" : "Field Work Ended"}
                 </Text>
 
                 <Switch
                   value={fieldWork}
-                  onValueChange={setFieldWork}
-                  thumbColor={
-                    fieldWork ? "#2E7D32" : "#ccc"
-                  }
+                  onValueChange={toggleFieldWork}
+                  thumbColor={fieldWork ? "#2E7D32" : "#ccc"}
                   trackColor={{
                     false: "#ddd",
                     true: "#A5D6A7",
@@ -132,47 +234,47 @@ export default function DistributorHome() {
               </View>
 
               {/* QUICK ACTIONS */}
-              <Text style={styles.sectionTitle}>
-                Quick Actions
-              </Text>
+              <Text style={styles.sectionTitle}>Quick Actions</Text>
 
-              <TouchableOpacity style={styles.actionCard}>
+              {/* 👉 START NEW VISIT */}
+              <TouchableOpacity
+                style={styles.actionCard}
+                onPress={() =>
+                  router.push("/distributor/start-new-visit")
+                }
+              >
                 <Ionicons
                   name="add-circle-outline"
                   size={22}
                   color="#2E7D32"
                 />
-                <Text style={styles.actionText}>
-                  Start New Visit
-                </Text>
+                <Text style={styles.actionText}>Start New Visit</Text>
               </TouchableOpacity>
 
+              {/* 👉 ROUTE MAP */}
               <TouchableOpacity
-                style={[
-                  styles.actionCard,
-                  styles.actionGreen,
-                ]}
+                style={[styles.actionCard, styles.actionGreen]}
+                onPress={() =>
+                  router.push("/distributor/route-map")
+                }
               >
                 <Ionicons
                   name="map-outline"
                   size={22}
                   color="#1B5E20"
                 />
-                <Text style={styles.actionText}>
-                  View Route Map
-                </Text>
+                <Text style={styles.actionText}>View Route Map</Text>
               </TouchableOpacity>
 
               {/* RECENT */}
-              <Text style={styles.sectionTitle}>
-                Recent Activity
-              </Text>
+              <Text style={styles.sectionTitle}>Recent Activity</Text>
+
               {renderVisits("today")}
             </>
           )}
         </ScrollView>
 
-        {/* ================= BOTTOM TABS ================= */}
+        {/* BOTTOM TABS */}
         <View style={styles.bottomTabs}>
           <TouchableOpacity
             style={
@@ -185,11 +287,7 @@ export default function DistributorHome() {
             <Ionicons
               name="home"
               size={22}
-              color={
-                activeView === "home"
-                  ? "#1B5E20"
-                  : "#777"
-              }
+              color={activeView === "home" ? "#1B5E20" : "#777"}
             />
             <Text
               style={
@@ -202,15 +300,18 @@ export default function DistributorHome() {
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.tab}>
+          <TouchableOpacity
+            style={styles.tab}
+            onPress={() =>
+              router.push("/distributor/start-visit")
+            }
+          >
             <Ionicons
               name="time-outline"
               size={22}
               color="#777"
             />
-            <Text style={styles.tabText}>
-              Visit History
-            </Text>
+            <Text style={styles.tabText}>Visit History</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -221,14 +322,9 @@ export default function DistributorHome() {
 /* ================= STYLES ================= */
 
 const styles = StyleSheet.create({
-  headerSafe: {
-    backgroundColor: "#1B5E20",
-  },
+  headerSafe: { backgroundColor: "#1B5E20" },
 
-  safe: {
-    flex: 1,
-    backgroundColor: "#F4FBF7",
-  },
+  safe: { flex: 1, backgroundColor: "#F4FBF7" },
 
   header: {
     backgroundColor: "#1B5E20",
@@ -239,26 +335,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  headerText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "700",
-  },
-
-  redDot: {
-    position: "absolute",
-    right: -2,
-    top: -2,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "red",
-  },
+  headerText: { color: "#fff", fontSize: 16, fontWeight: "700" },
 
   summaryRow: {
     flexDirection: "row",
     justifyContent: "space-around",
-    marginTop: 0.2,
+    marginTop: 6,
   },
 
   summaryCard: {
@@ -269,10 +351,7 @@ const styles = StyleSheet.create({
     width: "30%",
   },
 
-  summaryLabel: {
-    color: "#555",
-    fontSize: 12,
-  },
+  summaryLabel: { color: "#555", fontSize: 12 },
 
   summaryValue: {
     fontSize: 22,
@@ -282,8 +361,7 @@ const styles = StyleSheet.create({
 
   sliderCard: {
     margin: 20,
-    marginTop: 30,
-    marginBottom: 1,
+    marginTop: 28,
     backgroundColor: "#fff",
     borderRadius: 14,
     padding: 16,
@@ -292,11 +370,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  sliderText: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: "#333",
-  },
+  sliderText: { fontSize: 17, fontWeight: "600", color: "#333" },
 
   sectionTitle: {
     marginLeft: 20,
@@ -315,9 +389,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
 
-  actionGreen: {
-    backgroundColor: "#E8F5E9",
-  },
+  actionGreen: { backgroundColor: "#E8F5E9" },
 
   actionText: {
     marginLeft: 10,
@@ -333,11 +405,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
 
-  activityTitle: {
-    fontWeight: "600",
-    color: "#333",
-
-  },
+  activityTitle: { fontWeight: "600", color: "#333" },
 
   activitySub: {
     fontSize: 12,
@@ -357,20 +425,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
 
-  tab: {
-    flex: 1,
-    alignItems: "center",
-  },
+  tab: { flex: 1, alignItems: "center" },
 
-  tabActive: {
-    flex: 1,
-    alignItems: "center",
-  },
+  tabActive: { flex: 1, alignItems: "center" },
 
-  tabText: {
-    color: "#777",
-    fontSize: 12,
-  },
+  tabText: { color: "#777", fontSize: 12 },
 
   tabTextActive: {
     color: "#1B5E20",

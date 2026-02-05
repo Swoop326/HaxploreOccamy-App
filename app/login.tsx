@@ -15,7 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 /* 🔥 NGROK BASE URL */
 const API_BASE_URL =
-  "https://4ebdc965fbd7.ngrok-free.app";
+  "https://7a5e-103-97-104-149.ngrok-free.app";
 
 export default function Login() {
   const router = useRouter();
@@ -39,7 +39,7 @@ export default function Login() {
   const [loading, setLoading] =
     useState(false);
 
-  // ✅ Distributor ID state
+  // ✅ Distributor Code state
   const [distributorCode, setDistributorCode] =
     useState("");
 
@@ -49,8 +49,8 @@ export default function Login() {
 
     if (role === "distributor" && !distributorCode) {
       Alert.alert(
-        "Missing Distributor ID",
-        "Please enter Distributor ID"
+        "Missing Distributor Code",
+        "Please enter Distributor Code"
       );
       return;
     }
@@ -181,10 +181,10 @@ export default function Login() {
         </TouchableOpacity>
       </View>
 
-      {/* ✅ DISTRIBUTOR ID */}
+      {/* ✅ DISTRIBUTOR CODE */}
       {role === "distributor" && (
         <TextInput
-          placeholder="Distributor ID"
+          placeholder="Distributor Code"
           style={styles.input}
           value={distributorCode}
           onChangeText={setDistributorCode}

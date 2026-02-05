@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
 import {
   View,
   Text,
@@ -9,22 +11,22 @@ import {
   Alert,
   Modal,
   StatusBar,
+  ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 
-/* 🔥 CHANGE TO YOUR BACKEND URL */
-const API_BASE_URL = "https://YOUR_NGROK_URL";
+/* 🔥 YOUR BACKEND */
+const API_BASE_URL = "https://7a5e-103-97-104-149.ngrok-free.app";
 
 export default function ManageDistributors() {
   const router = useRouter();
 
-  const [activeTab, setActiveTab] = useState<
-    "create" | "remove" | "activity"
-  >("create");
+  const [activeTab, setActiveTab] =
+    useState<"create" | "remove" | "activity">("create");
 
-  /* ================= CREATE FORM ================= */
+  /* ================= CREATE ================= */
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -35,19 +37,62 @@ export default function ManageDistributors() {
   const [loading, setLoading] = useState(false);
 
   const [successModal, setSuccessModal] = useState(false);
-  const [newDistributorId, setNewDistributorId] = useState("");
+  const [newDistributorCode, setNewDistributorCode] = useState("");
+
+  /* ================= REMOVE ================= */
+
+  const [removeId, setRemoveId] = useState("");
 
   /* ================= ACTIVITY ================= */
 
   const [searchId, setSearchId] = useState("");
+  const [distributors, setDistributors] = useState<any[]>([]);
+  const [activityLoading, setActivityLoading] = useState(false);
 
-  const [distributors, setDistributors] = useState([
-    { id: "DIST1001", name: "Rahul Sharma", status: "active" },
-    { id: "DIST1002", name: "Amit Verma", status: "inactive" },
-    { id: "DIST1003", name: "Suresh Patil", status: "active" },
-  ]);
+  /* ================= TOKEN ================= */
 
-  /* ================= CREATE API ================= */
+  const getToken = async () => {
+    const token = await AsyncStorage.getItem("authToken");
+    return token;
+  };
+
+  /* ================= FETCH ACTIVITY ================= */
+
+  const fetchActivity = async () => {
+    try {
+      setActivityLoading(true);
+
+      const token = await getToken();
+
+      const res = await fetch(`${API_BASE_URL}/admin/distributors`, {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        Alert.alert("Error", data.message || "Failed to load");
+        return;
+      }
+
+      setDistributors(data.distributors || []);
+    } catch {
+      Alert.alert("Network Error", "Server unreachable");
+    } finally {
+      setActivityLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === "activity") {
+      fetchActivity();
+    }
+  }, [activeTab]);
+
+  /* ================= CREATE ================= */
 
   const createDistributor = async () => {
     if (!name || !phone || !stateName || !district || !aadhaar) {
@@ -58,11 +103,16 @@ export default function ManageDistributors() {
     try {
       setLoading(true);
 
+      const token = await getToken();
+
       const res = await fetch(
         `${API_BASE_URL}/admin/create-distributor`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
           body: JSON.stringify({
             name,
             phone,
@@ -80,7 +130,7 @@ export default function ManageDistributors() {
         return;
       }
 
-      setNewDistributorId(data.distributorId);
+      setNewDistributorCode(data.distributorCode);
       setSuccessModal(true);
 
       setName("");
@@ -88,6 +138,53 @@ export default function ManageDistributors() {
       setStateName("");
       setDistrict("");
       setAadhaar("");
+
+      fetchActivity();
+    } catch {
+      Alert.alert("Network Error", "Server unreachable");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /* ================= REMOVE ================= */
+
+  const removeDistributor = async () => {
+    if (!removeId) {
+      Alert.alert("Error", "Enter Distributor Code");
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const token = await getToken();
+
+      const res = await fetch(
+        `${API_BASE_URL}/admin/remove-distributor`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            distributorCode: removeId,
+          }),
+        }
+      );
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        Alert.alert("Error", data.message || "Failed");
+        return;
+      }
+
+      Alert.alert("Success", "Distributor removed");
+
+      setRemoveId("");
+      fetchActivity();
     } catch {
       Alert.alert("Network Error", "Server unreachable");
     } finally {
@@ -102,7 +199,7 @@ export default function ManageDistributors() {
       <SafeAreaView edges={["top"]} style={styles.safeTop} />
 
       <SafeAreaView style={styles.safe}>
-        {/* ================= HEADER ================= */}
+        {/* HEADER */}
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()}>
             <Ionicons name="arrow-back" size={24} color="#fff" />
@@ -113,7 +210,7 @@ export default function ManageDistributors() {
           <View style={{ width: 24 }} />
         </View>
 
-        {/* ================= TABS ================= */}
+        {/* TABS */}
         <View style={styles.tabsRow}>
           {["create", "remove", "activity"].map((tab) => (
             <TouchableOpacity
@@ -136,58 +233,19 @@ export default function ManageDistributors() {
           ))}
         </View>
 
-        <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
-          {/* ================= CREATE ================= */}
+        <ScrollView contentContainerStyle={{ paddingBottom: 130 }}>
+          {/* CREATE */}
           {activeTab === "create" && (
             <>
-              <Text style={styles.sectionTitle}>
-                Create Distributor
-              </Text>
+              <Text style={styles.sectionTitle}>Create Distributor</Text>
 
-              <TextInput
-                placeholder="Name"
-                style={styles.input}
-                value={name}
-                onChangeText={setName}
-              />
+              <TextInput placeholder="Name" style={styles.input} value={name} onChangeText={setName} />
+              <TextInput placeholder="Phone Number" keyboardType="number-pad" style={styles.input} value={phone} onChangeText={setPhone} maxLength={10} />
+              <TextInput placeholder="State" style={styles.input} value={stateName} onChangeText={setStateName} />
+              <TextInput placeholder="District" style={styles.input} value={district} onChangeText={setDistrict} />
+              <TextInput placeholder="Aadhaar Number" keyboardType="number-pad" style={styles.input} value={aadhaar} onChangeText={setAadhaar} maxLength={12} />
 
-              <TextInput
-                placeholder="Phone Number"
-                keyboardType="number-pad"
-                style={styles.input}
-                value={phone}
-                onChangeText={setPhone}
-                maxLength={10}
-              />
-
-              <TextInput
-                placeholder="State"
-                style={styles.input}
-                value={stateName}
-                onChangeText={setStateName}
-              />
-
-              <TextInput
-                placeholder="District"
-                style={styles.input}
-                value={district}
-                onChangeText={setDistrict}
-              />
-
-              <TextInput
-                placeholder="Aadhaar Number"
-                keyboardType="number-pad"
-                style={styles.input}
-                value={aadhaar}
-                onChangeText={setAadhaar}
-                maxLength={12}
-              />
-
-              <TouchableOpacity
-                style={styles.primaryBtn}
-                onPress={createDistributor}
-                disabled={loading}
-              >
+              <TouchableOpacity style={styles.primaryBtn} onPress={createDistributor} disabled={loading}>
                 <Text style={styles.primaryText}>
                   {loading ? "Creating..." : "Create Distributor"}
                 </Text>
@@ -195,103 +253,84 @@ export default function ManageDistributors() {
             </>
           )}
 
-          {/* ================= REMOVE ================= */}
+          {/* REMOVE */}
           {activeTab === "remove" && (
             <>
-              <Text style={styles.sectionTitle}>
-                Remove Distributor
-              </Text>
+              <Text style={styles.sectionTitle}>Remove Distributor</Text>
 
               <TextInput
-                placeholder="Distributor ID"
+                placeholder="Distributor Code"
                 style={styles.input}
+                value={removeId}
+                onChangeText={setRemoveId}
+                autoCapitalize="characters"
               />
 
-              <TouchableOpacity style={styles.dangerBtn}>
-                <Text style={styles.primaryText}>
-                  Remove Distributor
-                </Text>
+              <TouchableOpacity
+                style={styles.dangerBtn}
+                onPress={removeDistributor}
+                disabled={loading}
+              >
+                <Text style={styles.primaryText}>Remove Distributor</Text>
               </TouchableOpacity>
             </>
           )}
 
-          {/* ================= ACTIVITY ================= */}
+          {/* ACTIVITY */}
           {activeTab === "activity" && (
             <>
-              <Text style={styles.sectionTitle}>
-                Distributor Activity
-              </Text>
+              <Text style={styles.sectionTitle}>Distributor Activity</Text>
 
-              {/* 🔍 SEARCH */}
               <View style={styles.searchBox}>
-                <Ionicons
-                  name="search"
-                  size={18}
-                  color="#777"
-                  style={{ marginRight: 8 }}
-                />
-
+                <Ionicons name="search" size={18} color="#777" />
                 <TextInput
-                  placeholder="Search by Distributor ID"
+                  placeholder="Search by Distributor Code"
                   value={searchId}
                   onChangeText={setSearchId}
-                  style={{ flex: 1 }}
-                  autoCapitalize="characters"
+                  style={{ flex: 1, marginLeft: 8 }}
                 />
               </View>
 
-              {/* 📋 LIST */}
-              {distributors
-                .filter((d) =>
-                  d.id
-                    .toLowerCase()
-                    .includes(searchId.toLowerCase())
-                )
-                .map((d) => (
-                  <View key={d.id} style={styles.listCard}>
-                    <View>
-                      <Text style={styles.listTitle}>
-                        {d.name}
-                      </Text>
-                      <Text style={styles.listSub}>
-                        {d.id}
+              {activityLoading ? (
+                <ActivityIndicator size="large" color="#1B5E20" />
+              ) : (
+                distributors
+                  .filter((d) =>
+                    (d.distributorCode || "")
+                      .toLowerCase()
+                      .includes(searchId.toLowerCase())
+                  )
+                  .map((d) => (
+                    <View key={d.distributorCode} style={styles.listCard}>
+                      <View>
+                        <Text style={styles.listTitle}>{d.name}</Text>
+                        <Text style={styles.listSub}>{d.distributorCode}</Text>
+                      </View>
+
+                      <Text
+                        style={[
+                          styles.status,
+                          d.status === "inactive" && { color: "#C62828" },
+                        ]}
+                      >
+                        {d.status.toUpperCase()}
                       </Text>
                     </View>
-
-                    <Text
-                      style={[
-                        styles.status,
-                        d.status === "inactive" && {
-                          color: "#C62828",
-                        },
-                      ]}
-                    >
-                      {d.status.toUpperCase()}
-                    </Text>
-                  </View>
-                ))}
+                  ))
+              )}
             </>
           )}
         </ScrollView>
       </SafeAreaView>
 
-      {/* ================= SUCCESS MODAL ================= */}
+      {/* SUCCESS MODAL */}
       <Modal visible={successModal} transparent animationType="fade">
         <View style={styles.modalBg}>
           <View style={styles.modalBox}>
-            <Ionicons
-              name="checkmark-circle"
-              size={60}
-              color="#2E7D32"
-            />
+            <Ionicons name="checkmark-circle" size={60} color="#2E7D32" />
 
-            <Text style={styles.modalTitle}>
-              Distributor Created!
-            </Text>
-
-            <Text style={styles.modalId}>
-              ID: {newDistributorId}
-            </Text>
+            <Text style={styles.modalTitle}>Distributor Created!</Text>
+            <Text style={styles.modalId}>Code: {newDistributorCode}</Text>
 
             <TouchableOpacity
               style={styles.primaryBtn}
@@ -310,22 +349,17 @@ export default function ManageDistributors() {
 
 const styles = StyleSheet.create({
   safeTop: { backgroundColor: "#1B5E20" },
-
   safe: { flex: 1, backgroundColor: "#F4FBF7" },
 
   header: {
     backgroundColor: "#1B5E20",
     padding: 16,
     flexDirection: "row",
-    alignItems: "center",
     justifyContent: "space-between",
+    alignItems: "center",
   },
 
-  headerText: {
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: "700",
-  },
+  headerText: { color: "#fff", fontSize: 18, fontWeight: "700" },
 
   tabsRow: {
     flexDirection: "row",
@@ -334,30 +368,13 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
 
-  tabBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    borderRadius: 20,
-  },
+  tabBtn: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: 20 },
+  tabActive: { backgroundColor: "#1B5E20" },
 
-  tabActive: {
-    backgroundColor: "#1B5E20",
-  },
+  tabText: { color: "#1B5E20", fontWeight: "600" },
+  tabTextActive: { color: "#fff" },
 
-  tabText: {
-    color: "#1B5E20",
-    fontWeight: "600",
-  },
-
-  tabTextActive: {
-    color: "#fff",
-  },
-
-  sectionTitle: {
-    margin: 20,
-    fontWeight: "700",
-    fontSize: 16,
-  },
+  sectionTitle: { margin: 20, fontWeight: "700", fontSize: 16 },
 
   input: {
     backgroundColor: "#fff",
@@ -383,10 +400,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  primaryText: {
-    color: "#fff",
-    fontWeight: "700",
-  },
+  primaryText: { color: "#fff", fontWeight: "700" },
 
   modalBg: {
     flex: 1,
@@ -403,16 +417,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    marginTop: 10,
-  },
-
-  modalId: {
-    marginVertical: 10,
-    fontWeight: "600",
-  },
+  modalTitle: { fontSize: 18, fontWeight: "700", marginTop: 10 },
+  modalId: { marginVertical: 10, fontWeight: "600" },
 
   searchBox: {
     flexDirection: "row",
@@ -435,18 +441,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  listTitle: {
-    fontWeight: "600",
-    color: "#333",
-  },
+  listTitle: { fontWeight: "600" },
+  listSub: { fontSize: 12, color: "#777" },
 
-  listSub: {
-    fontSize: 12,
-    color: "#777",
-  },
-
-  status: {
-    fontWeight: "700",
-    color: "#2E7D32",
-  },
+  status: { fontWeight: "700", color: "#2E7D32" },
 });
