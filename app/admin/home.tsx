@@ -14,7 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
 /* 🔥 BACKEND BASE */
-const API_BASE_URL = "https://248d-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://058c-103-97-104-149.ngrok-free.app";
 
 export default function AdminHome() {
   const router = useRouter();
@@ -80,17 +80,10 @@ export default function AdminHome() {
     <>
       <StatusBar backgroundColor="#1B5E20" barStyle="light-content" />
 
-
       <SafeAreaView style={styles.safe}>
         {/* ================= HEADER ================= */}
         <View style={styles.header}>
           <Text style={styles.headerText}>Admin Dashboard</Text>
-
-          <Ionicons
-            name="notifications-outline"
-            size={24}
-            color="#fff"
-          />
         </View>
 
         {/* ================= BODY ================= */}
@@ -99,27 +92,21 @@ export default function AdminHome() {
 
           <View style={styles.summaryRow}>
             <View style={styles.summaryCard}>
-              <Text style={styles.summaryLabel}>
-                Total Distributors
-              </Text>
+              <Text style={styles.summaryLabel}>Total Distributors</Text>
               <Text style={styles.summaryValue}>
                 {stats.totalDistributors}
               </Text>
             </View>
 
             <View style={styles.summaryCard}>
-              <Text style={styles.summaryLabel}>
-                Distance Today (KM)
-              </Text>
+              <Text style={styles.summaryLabel}>Distance Today (KM)</Text>
               <Text style={styles.summaryValue}>
                 {stats.todayDistance}
               </Text>
             </View>
 
             <View style={styles.summaryCard}>
-              <Text style={styles.summaryLabel}>
-                Meetings Today
-              </Text>
+              <Text style={styles.summaryLabel}>Meetings Today</Text>
               <Text style={styles.summaryValue}>
                 {stats.meetingsToday}
               </Text>
@@ -130,27 +117,17 @@ export default function AdminHome() {
 
           <View style={styles.summaryRow}>
             <View style={styles.summaryCard}>
-              <Text style={styles.summaryLabel}>
-                B2C Sales
-              </Text>
-              <Text style={styles.summaryValue}>
-                {stats.b2cSales}
-              </Text>
+              <Text style={styles.summaryLabel}>B2C Sales</Text>
+              <Text style={styles.summaryValue}>{stats.b2cSales}</Text>
             </View>
 
             <View style={styles.summaryCard}>
-              <Text style={styles.summaryLabel}>
-                B2B Sales
-              </Text>
-              <Text style={styles.summaryValue}>
-                {stats.b2bSales}
-              </Text>
+              <Text style={styles.summaryLabel}>B2B Sales</Text>
+              <Text style={styles.summaryValue}>{stats.b2bSales}</Text>
             </View>
 
             <View style={styles.summaryCard}>
-              <Text style={styles.summaryLabel}>
-                Farmers Converted
-              </Text>
+              <Text style={styles.summaryLabel}>Farmers Converted</Text>
               <Text style={styles.summaryValue}>
                 {stats.farmersConverted}
               </Text>
@@ -161,14 +138,18 @@ export default function AdminHome() {
 
           <Text style={styles.sectionTitle}>Quick Actions</Text>
 
-          <TouchableOpacity style={styles.actionCard}>
+          {/* ASSIGN VISITS */}
+          <TouchableOpacity
+            style={styles.actionCard}
+            onPress={() => router.push("/admin/assign-visit")}
+          >
             <Ionicons
               name="person-add-outline"
               size={22}
               color="#1B5E20"
             />
             <Text style={styles.actionText}>
-              Manage Users & Roles
+              Assign Visits to Distributors
             </Text>
           </TouchableOpacity>
 
@@ -184,12 +165,16 @@ export default function AdminHome() {
               size={22}
               color="#1B5E20"
             />
-            <Text style={styles.actionText}>
-              Manage Distributors
-            </Text>
+            <Text style={styles.actionText}>Manage Distributors</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.actionCard}>
+          {/* ✅ CONNECTED REPORT PAGE */}
+          <TouchableOpacity
+            style={styles.actionCard}
+            onPress={() =>
+              router.push("/admin/reports-analytics")
+            }
+          >
             <Ionicons
               name="analytics-outline"
               size={22}
@@ -202,9 +187,7 @@ export default function AdminHome() {
 
           {/* ================= STATE ACTIVITY ================= */}
 
-          <Text style={styles.sectionTitle}>
-            State-wise Activity
-          </Text>
+          <Text style={styles.sectionTitle}>State-wise Activity</Text>
 
           {stateActivity.map((s, i) => (
             <View key={i} style={styles.listCard}>
@@ -215,15 +198,11 @@ export default function AdminHome() {
 
           {/* ================= MONTHLY ================= */}
 
-          <Text style={styles.sectionTitle}>
-            Monthly Summary
-          </Text>
+          <Text style={styles.sectionTitle}>Monthly Summary</Text>
 
           {monthlySummary.map((m, i) => (
             <View key={i} style={styles.listCard}>
-              <Text style={styles.listTitle}>
-                {m.month}
-              </Text>
+              <Text style={styles.listTitle}>{m.month}</Text>
               <Text style={styles.listSub}>
                 {m.meetings} meetings · {m.volume} kg sold
               </Text>
@@ -235,9 +214,11 @@ export default function AdminHome() {
   );
 }
 
-/*================= STYLES  ================= */
+/*================= STYLES =================*/
 
 const styles = StyleSheet.create({
+
+  safeTop: { backgroundColor: "#1B5E20" },
 
   safe: {
     flex: 1,

@@ -17,7 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 /* 🔥 BACKEND BASE */
-const API_BASE_URL = "https://248d-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://058c-103-97-104-149.ngrok-free.app";
 
 export default function DistributorHome() {
   const router = useRouter();
@@ -59,7 +59,6 @@ export default function DistributorHome() {
 
       if (!res.ok) return;
 
-      // 👇 adjust key if backend sends different name
       setDistributorCode(data.distributorCode || data.code || "");
     } catch {
       console.log("Distributor ME API failed");
@@ -110,7 +109,7 @@ export default function DistributorHome() {
 
   useEffect(() => {
     fetchDashboard();
-    fetchDistributorMe(); // 🔥 HEADER DATA
+    fetchDistributorMe();
   }, []);
 
   /* ================= FIELD WORK TOGGLE ================= */
@@ -173,11 +172,16 @@ export default function DistributorHome() {
             Distributor ID : {distributorCode || "---"}
           </Text>
 
-          <Ionicons
-            name="notifications-outline"
-            size={24}
-            color="#fff"
-          />
+          {/* 🔔 NOTIFICATION ICON CONNECTED */}
+          <TouchableOpacity
+            onPress={() => router.push("/distributor/notifications")}
+          >
+            <Ionicons
+              name="notifications-outline"
+              size={24}
+              color="#fff"
+            />
+          </TouchableOpacity>
         </View>
       </SafeAreaView>
 
@@ -321,7 +325,7 @@ export default function DistributorHome() {
           <TouchableOpacity
             style={styles.tab}
             onPress={() =>
-              router.push("/distributor/start-visit")
+              router.push("/distributor/visit-history")
             }
           >
             <Ionicons

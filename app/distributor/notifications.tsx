@@ -1,0 +1,276 @@
+import React, { useEffect, useState } from "react";
+import { useRouter } from "expo-router";
+
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  StatusBar,
+  ActivityIndicator,
+  Alert,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+/* 🔥 BACKEND BASE */
+const API_BASE_URL = "https://058c-103-97-104-149.ngrok-free.app";
+
+export default function DistributorNotifications() {
+  const router = useRouter();
+
+  const [loading, setLoading] = useState(false);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  /* ================= TOKEN ================= */
+
+  const getToken = async () => {
+    return await AsyncStorage.getItem("authToken");
+  };
+
+  /* ================= FETCH NOTIFICATIONS ================= */
+
+  const fetchNotifications = async () => {
+    try {
+      setLoading(true);
+
+      const token = await getToken();
+      if (!token) return;
+
+      const res = await fetch(
+        `${API_BASE_URL}/distributor/notifications`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        Alert.alert("Error", data.message || "Failed to load notifications");
+        return;
+      }
+
+      setNotifications(data.notifications || []);
+
+      const unread = (data.notifications || []).filter(
+        (n: any) => !n.read
+      ).length;
+
+      setUnreadCount(unread);
+    } catch {
+      Alert.alert("Network Error", "Server unreachable");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchNotifications();
+  }, []);
+
+  /* ================= MARK AS READ ================= */
+
+  const markAsRead = async (id: string) => {
+    try {
+      const token = await getToken();
+      if (!token) return;
+
+      await fetch(
+        `${API_BASE_URL}/distributor/notifications/${id}/read`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      setNotifications((prev) =>
+        prev.map((n) =>
+          n.id === id ? { ...n, read: true } : n
+        )
+      );
+
+      setUnreadCount((c) => Math.max(c - 1, 0));
+    } catch {
+      console.log("Mark read failed");
+    }
+  };
+
+  /* ================= OPEN VISIT ================= */
+
+  const openVisit = (item: any) => {
+    markAsRead(item.id);
+
+    router.push({
+      pathname: "/distributor/visit-detail",
+      params: { id: item.visitId },
+    });
+  };
+
+  return (
+    <>
+      <StatusBar backgroundColor="#1B5E20" barStyle="light-content" />
+
+      {/* HEADER */}
+      <SafeAreaView edges={["top"]} style={styles.headerSafe}>
+        <View style={styles.header}>
+          <Text style={styles.headerText}>Notifications</Text>
+
+          {unreadCount > 0 && (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{unreadCount}</Text>
+            </View>
+          )}
+        </View>
+      </SafeAreaView>
+
+      {/* BODY */}
+      <SafeAreaView style={styles.safe}>
+        <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
+
+          {loading && (
+            <ActivityIndicator
+              size="large"
+              color="#1B5E20"
+              style={{ marginTop: 40 }}
+            />
+          )}
+
+          {!loading &&
+            notifications.map((item) => (
+              <TouchableOpacity
+                key={item.id}
+                style={[
+                  styles.notificationCard,
+                  !item.read && styles.unreadCard,
+                ]}
+                onPress={() => openVisit(item)}
+              >
+                <View style={styles.row}>
+                  <Ionicons
+                    name="location-outline"
+                    size={22}
+                    color="#1B5E20"
+                  />
+
+                  <View style={{ marginLeft: 10, flex: 1 }}>
+                    <Text style={styles.title}>
+                      {item.title || "New Visit Assigned"}
+                    </Text>
+
+                    <Text style={styles.subtitle}>
+                      {item.message || item.village}
+                    </Text>
+                  </View>
+
+                  {!item.read && (
+                    <View style={styles.dot} />
+                  )}
+                </View>
+              </TouchableOpacity>
+            ))}
+
+          {!loading && notifications.length === 0 && (
+            <Text style={styles.emptyText}>
+              No notifications yet
+            </Text>
+          )}
+
+        </ScrollView>
+      </SafeAreaView>
+    </>
+  );
+}
+
+/* ================= STYLES ================= */
+
+const styles = StyleSheet.create({
+  headerSafe: {
+    backgroundColor: "#1B5E20",
+  },
+
+  safe: {
+    flex: 1,
+    backgroundColor: "#F4FBF7",
+  },
+
+  header: {
+    backgroundColor: "#1B5E20",
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+
+  headerText: {
+    color: "#fff",
+    fontSize: 18,
+    fontWeight: "700",
+  },
+
+  badge: {
+    backgroundColor: "#D32F2F",
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 6,
+  },
+
+  badgeText: {
+    color: "#fff",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+
+  notificationCard: {
+    backgroundColor: "#fff",
+    marginHorizontal: 20,
+    marginTop: 14,
+    padding: 14,
+    borderRadius: 14,
+  },
+
+  unreadCard: {
+    borderLeftWidth: 4,
+    borderLeftColor: "#1B5E20",
+  },
+
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  title: {
+    fontWeight: "600",
+    color: "#333",
+  },
+
+  subtitle: {
+    fontSize: 12,
+    color: "#666",
+    marginTop: 2,
+  },
+
+  dot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: "#D32F2F",
+  },
+
+  emptyText: {
+    textAlign: "center",
+    marginTop: 60,
+    color: "#777",
+  },
+});

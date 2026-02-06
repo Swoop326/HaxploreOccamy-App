@@ -13,7 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 /* 🔥 NGROK BASE URL */
-const API_BASE_URL = "https://248d-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://058c-103-97-104-149.ngrok-free.app";
 
 export default function Otp() {
   const router = useRouter();

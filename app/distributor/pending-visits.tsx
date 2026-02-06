@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+
 import {
   View,
   Text,
@@ -8,82 +9,154 @@ import {
   ScrollView,
   StatusBar,
   ActivityIndicator,
-  Alert,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 
-/* 🔥 BACKEND BASE */
-const API_BASE_URL = "https://248d-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://058c-103-97-104-149.ngrok-free.app";
 
-export default function PendingVisits() {
+type TabType = "pending" | "today" | "future";
+
+export default function Visits() {
   const router = useRouter();
 
   const [loading, setLoading] = useState(true);
-  const [visits, setVisits] = useState<any[]>([]);
 
-  /* ================= TOKEN ================= */
+  const [allVisits, setAllVisits] = useState<any[]>([]);
 
-  const getToken = async () => {
-    return await AsyncStorage.getItem("authToken");
-  };
+  // 🔥 FUTURE VISITS FROM API
+  const [futureVisits, setFutureVisits] = useState<any[]>([]);
 
-  /* ================= FETCH PENDING VISITS ================= */
+  // 🔥 PENDING VISITS FROM API
+  const [pendingVisits, setPendingVisits] = useState<any[]>([]);
 
-  const fetchPendingVisits = async () => {
+  const [activeTab, setActiveTab] = useState<TabType>("today");
+
+  const getToken = async () =>
+    await AsyncStorage.getItem("authToken");
+
+  /* ---------------- DATE HELPERS ---------------- */
+
+  const normalizeDate = (d: Date) =>
+    new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+  const getVisitDate = (v: any) =>
+    new Date(v.visitDate || v.scheduledAt);
+
+  const todayDate = normalizeDate(new Date());
+
+  /* ---------------- FETCH ASSIGNED (TODAY SOURCE) ---------------- */
+
+  const fetchAssignedVisits = async () => {
     try {
       const token = await getToken();
-
-      if (!token) {
-        Alert.alert("Auth Error", "Please login again.");
-        return;
-      }
-
-      /*
-        👉 CHOOSE ONE OF THESE ON BACKEND:
-
-        /distributor/pending-visits
-        /distributor/visits?status=pending
-        /distributor/visits/pending
-      */
+      if (!token) return [];
 
       const res = await fetch(
-        `${API_BASE_URL}/distributor/pending-visits`,
+        `${API_BASE_URL}/distributor/assigned-visits`,
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { Authorization: `Bearer ${token}` },
         }
       );
 
       const data = await res.json();
 
-      if (!res.ok) {
-        Alert.alert("Error", data.message || "Failed to load visits");
-        return;
-      }
+      if (!res.ok) return [];
 
-      // Sort by scheduled time / createdAt
-      const sorted = (data.visits || []).sort(
-        (a: any, b: any) =>
-          new Date(a.scheduledAt || a.createdAt).getTime() -
-          new Date(b.scheduledAt || b.createdAt).getTime()
-      );
-
-      setVisits(sorted);
+      return Array.isArray(data)
+        ? data
+        : data.visits || [];
     } catch {
-      Alert.alert("Network Error", "Server unreachable");
-    } finally {
-      setLoading(false);
+      return [];
     }
   };
 
-  useEffect(() => {
-    fetchPendingVisits();
-  }, []);
+  /* ---------------- FETCH FUTURE ---------------- */
 
-  /* ================= OPEN VISIT ================= */
+  const fetchUpcomingVisits = async () => {
+    try {
+      const token = await getToken();
+      if (!token) return [];
+
+      const res = await fetch(
+        `${API_BASE_URL}/distributor/upcoming-visits`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+
+      const data = await res.json();
+
+      if (!res.ok) return [];
+
+      return Array.isArray(data)
+        ? data
+        : data.visits || [];
+    } catch {
+      return [];
+    }
+  };
+
+  /* ---------------- FETCH PENDING ---------------- */
+
+  // 🔥 NEW API ADDED
+  const fetchPendingVisits = async () => {
+    try {
+      const token = await getToken();
+      if (!token) return [];
+
+      const res = await fetch(
+        `${API_BASE_URL}/distributor/pending-visits`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+
+      const data = await res.json();
+
+      if (!res.ok) return [];
+
+      return Array.isArray(data)
+        ? data
+        : data.visits || [];
+    } catch {
+      return [];
+    }
+  };
+
+  /* ---------------- LOAD ---------------- */
+
+  const loadVisits = async () => {
+    setLoading(true);
+
+    const assigned = await fetchAssignedVisits();
+    const upcoming = await fetchUpcomingVisits();
+    const pending = await fetchPendingVisits();
+
+    setAllVisits(assigned);
+    setFutureVisits(upcoming);
+    setPendingVisits(pending);
+
+    setLoading(false);
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      loadVisits();
+    }, [])
+  );
+
+  /* ---------------- VISIBLE ---------------- */
+
+  const visibleVisits =
+    activeTab === "pending"
+      ? pendingVisits
+      : activeTab === "future"
+      ? futureVisits
+      : allVisits;
+
+  /* ---------------- OPEN ---------------- */
 
   const openVisit = (visitId: string) => {
     router.push({
@@ -92,21 +165,42 @@ export default function PendingVisits() {
     });
   };
 
+  /* ================= UI ================= */
+
   return (
     <>
-      {/* STATUS BAR */}
       <StatusBar backgroundColor="#1B5E20" barStyle="light-content" />
-
-      <SafeAreaView edges={["top"]} style={styles.safeTop} />
 
       <SafeAreaView style={styles.safe}>
         {/* HEADER */}
         <View style={styles.header}>
-          <Text style={styles.headerText}>Pending Visits</Text>
+          <Text style={styles.headerText}>Visits</Text>
         </View>
 
-        {/* BODY */}
-        <ScrollView contentContainerStyle={{ paddingBottom: 130 }}>
+        {/* 🔥 TABS */}
+        <View style={styles.tabRow}>
+          {["pending", "today", "future"].map((t) => (
+            <TouchableOpacity
+              key={t}
+              style={[
+                styles.tabBtn,
+                activeTab === t && styles.tabActive,
+              ]}
+              onPress={() => setActiveTab(t as TabType)}
+            >
+              <Text
+                style={[
+                  styles.tabText,
+                  activeTab === t && styles.tabTextActive,
+                ]}
+              >
+                {t.toUpperCase()}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
           {loading && (
             <ActivityIndicator
               size="large"
@@ -115,43 +209,56 @@ export default function PendingVisits() {
             />
           )}
 
-          {!loading && visits.length === 0 && (
-            <Text style={styles.emptyText}>
-              🎉 No pending visits assigned!
-            </Text>
+          {!loading && (
+            <>
+              {visibleVisits.length === 0 && (
+                <Text style={styles.emptyText}>
+                  No visits found.
+                </Text>
+              )}
+
+              {visibleVisits.map((v) => (
+                <TouchableOpacity
+                  key={v._id}
+                  style={styles.card}
+                  onPress={() => openVisit(v._id)}
+                >
+                  <View>
+                    <Text style={styles.title}>
+                      {v.personName ||
+                        v.village ||
+                        "Visit"}
+                    </Text>
+
+                    <Text style={styles.sub}>
+                      {v.type === "group"
+                        ? "Group Meeting"
+                        : "One-on-One"}{" "}
+                      • {v.category || "General"}
+                    </Text>
+
+                    <Text style={styles.time}>
+                      {getVisitDate(v).toLocaleString()}
+                    </Text>
+                  </View>
+
+                  <View
+                    style={[
+                      styles.badge,
+                      activeTab === "today" &&
+                        styles.todayBadge,
+                      activeTab === "future" &&
+                        styles.futureBadge,
+                    ]}
+                  >
+                    <Text style={styles.badgeText}>
+                      {activeTab.toUpperCase()}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </>
           )}
-
-          {!loading &&
-            visits.map((v) => (
-              <TouchableOpacity
-                key={v._id}
-                style={styles.card}
-                onPress={() => openVisit(v._id)}
-              >
-                <View>
-                  <Text style={styles.title}>
-                    {v.personName || v.village || "Visit"}
-                  </Text>
-
-                  <Text style={styles.sub}>
-                    {v.type === "group"
-                      ? "Group Meeting"
-                      : "One-on-One"}{" "}
-                    • {v.category}
-                  </Text>
-
-                  <Text style={styles.time}>
-                    {new Date(
-                      v.scheduledAt || v.createdAt
-                    ).toLocaleString()}
-                  </Text>
-                </View>
-
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>PENDING</Text>
-                </View>
-              </TouchableOpacity>
-            ))}
         </ScrollView>
       </SafeAreaView>
     </>
@@ -161,8 +268,6 @@ export default function PendingVisits() {
 /* ================= STYLES ================= */
 
 const styles = StyleSheet.create({
-  safeTop: { backgroundColor: "#1B5E20" },
-
   safe: {
     flex: 1,
     backgroundColor: "#F4FBF7",
@@ -170,7 +275,8 @@ const styles = StyleSheet.create({
 
   header: {
     backgroundColor: "#1B5E20",
-    padding: 16,
+    paddingVertical: 16,
+    paddingHorizontal: 20,
   },
 
   headerText: {
@@ -179,10 +285,40 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
 
+  tabRow: {
+    flexDirection: "row",
+    marginHorizontal: 20,
+    marginTop: 14,
+    justifyContent: "space-between",
+  },
+
+  tabBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    marginHorizontal: 4,
+    borderRadius: 20,
+    backgroundColor: "#E8F5E9",
+    alignItems: "center",
+  },
+
+  tabActive: {
+    backgroundColor: "#1B5E20",
+  },
+
+  tabText: {
+    fontWeight: "700",
+    color: "#1B5E20",
+    fontSize: 12,
+  },
+
+  tabTextActive: {
+    color: "#fff",
+  },
+
   card: {
     backgroundColor: "#fff",
     marginHorizontal: 20,
-    marginTop: 14,
+    marginTop: 12,
     padding: 16,
     borderRadius: 14,
     flexDirection: "row",
@@ -214,16 +350,24 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
 
+  todayBadge: {
+    backgroundColor: "#E8F5E9",
+  },
+
+  futureBadge: {
+    backgroundColor: "#E3F2FD",
+  },
+
   badgeText: {
-    color: "#F57C00",
     fontWeight: "700",
     fontSize: 11,
+    color: "#333",
   },
 
   emptyText: {
-    textAlign: "center",
-    marginTop: 60,
-    fontWeight: "600",
-    color: "#555",
+    marginHorizontal: 20,
+    marginTop: 12,
+    fontSize: 12,
+    color: "#777",
   },
 });

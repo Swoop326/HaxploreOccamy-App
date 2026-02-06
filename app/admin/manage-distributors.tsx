@@ -18,13 +18,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 
 /* 🔥 YOUR BACKEND */
-const API_BASE_URL = "https://248d-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://058c-103-97-104-149.ngrok-free.app";
 
 export default function ManageDistributors() {
   const router = useRouter();
 
   const [activeTab, setActiveTab] =
-    useState<"create" | "remove" | "activity">("create");
+    useState<"create" | "remove" | "status">("create");
 
   /* ================= CREATE ================= */
 
@@ -43,11 +43,11 @@ export default function ManageDistributors() {
 
   const [removeId, setRemoveId] = useState("");
 
-  /* ================= ACTIVITY ================= */
+  /* ================= STATUS ================= */
 
   const [searchId, setSearchId] = useState("");
   const [distributors, setDistributors] = useState<any[]>([]);
-  const [activityLoading, setActivityLoading] = useState(false);
+  const [statusLoading, setStatusLoading] = useState(false);
 
   /* ================= TOKEN ================= */
 
@@ -56,11 +56,11 @@ export default function ManageDistributors() {
     return token;
   };
 
-  /* ================= FETCH ACTIVITY ================= */
+  /* ================= FETCH STATUS ================= */
 
-  const fetchActivity = async () => {
+  const fetchStatus = async () => {
     try {
-      setActivityLoading(true);
+      setStatusLoading(true);
 
       const token = await getToken();
 
@@ -82,13 +82,13 @@ export default function ManageDistributors() {
     } catch {
       Alert.alert("Network Error", "Server unreachable");
     } finally {
-      setActivityLoading(false);
+      setStatusLoading(false);
     }
   };
 
   useEffect(() => {
-    if (activeTab === "activity") {
-      fetchActivity();
+    if (activeTab === "status") {
+      fetchStatus();
     }
   }, [activeTab]);
 
@@ -139,7 +139,7 @@ export default function ManageDistributors() {
       setDistrict("");
       setAadhaar("");
 
-      fetchActivity();
+      fetchStatus();
     } catch {
       Alert.alert("Network Error", "Server unreachable");
     } finally {
@@ -184,7 +184,7 @@ export default function ManageDistributors() {
       Alert.alert("Success", "Distributor removed");
 
       setRemoveId("");
-      fetchActivity();
+      fetchStatus();
     } catch {
       Alert.alert("Network Error", "Server unreachable");
     } finally {
@@ -212,7 +212,7 @@ export default function ManageDistributors() {
 
         {/* TABS */}
         <View style={styles.tabsRow}>
-          {["create", "remove", "activity"].map((tab) => (
+          {["create", "remove", "status"].map((tab) => (
             <TouchableOpacity
               key={tab}
               style={[
@@ -276,10 +276,10 @@ export default function ManageDistributors() {
             </>
           )}
 
-          {/* ACTIVITY */}
-          {activeTab === "activity" && (
+          {/* STATUS */}
+          {activeTab === "status" && (
             <>
-              <Text style={styles.sectionTitle}>Distributor Activity</Text>
+              <Text style={styles.sectionTitle}>Distributor Status</Text>
 
               <View style={styles.searchBox}>
                 <Ionicons name="search" size={18} color="#777" />
@@ -291,7 +291,7 @@ export default function ManageDistributors() {
                 />
               </View>
 
-              {activityLoading ? (
+              {statusLoading ? (
                 <ActivityIndicator size="large" color="#1B5E20" />
               ) : (
                 distributors
@@ -310,10 +310,10 @@ export default function ManageDistributors() {
                       <Text
                         style={[
                           styles.status,
-                          d.status === "inactive" && { color: "#C62828" },
+                          !d.fieldWorkActive && { color: "#C62828" },
                         ]}
                       >
-                        {d.status.toUpperCase()}
+                        {d.fieldWorkActive ? "ACTIVE" : "INACTIVE"}
                       </Text>
                     </View>
                   ))
@@ -348,7 +348,7 @@ export default function ManageDistributors() {
 /* ================= STYLES ================= */
 
 const styles = StyleSheet.create({
-  safeTop: { backgroundColor: "#1B5E20" },
+  safeTop: { backgroundColor: "#1B5E20" }, 
   safe: { flex: 1, backgroundColor: "#F4FBF7" },
 
   header: {

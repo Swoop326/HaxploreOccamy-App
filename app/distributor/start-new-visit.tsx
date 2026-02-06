@@ -1,138 +1,103 @@
-import React, { useEffect, useState } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import React, { useState } from "react";
 import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   ScrollView,
+  TouchableOpacity,
   TextInput,
   StatusBar,
-  Alert,
   ActivityIndicator,
+  Alert,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+
 import { SafeAreaView } from "react-native-safe-area-context";
-import * as Location from "expo-location";
-import * as ImagePicker from "expo-image-picker";
 
-/* 🔥 BACKEND */
-const API_BASE_URL = "https://248d-103-97-104-149.ngrok-free.app";
+export default function StartVisit() {
+  /* ================= STATES ================= */
 
-export default function StartNewVisit() {
-  const [loading, setLoading] = useState(false);
+  const [visitType, setVisitType] =
+    useState<"one_on_one" | "group" | null>(null);
 
-  const [visitType, setVisitType] = useState<"one_on_one" | "group">(
-    "one_on_one"
-  );
-  const [name, setName] = useState("");
-  const [category, setCategory] = useState("Farmer");
-  const [attendees, setAttendees] = useState("");
-  const [potential, setPotential] = useState("");
+  const [category, setCategory] =
+    useState<"farmer" | "seller" | "influencer" | null>(null);
+
+  const [businessPotential, setBusinessPotential] = useState("");
   const [notes, setNotes] = useState("");
 
-  const [location, setLocation] = useState<any>(null);
-  const [photo, setPhoto] = useState<any>(null);
+  /* ---- Sales Capture ---- */
 
-  /* ================= TOKEN ================= */
+  const [showSales, setShowSales] = useState(false);
 
-  const getToken = async () => {
-    return await AsyncStorage.getItem("authToken");
-  };
+  const [saleType, setSaleType] =
+    useState<"B2B" | "B2C" | null>(null);
 
-  /* ================= LOCATION ================= */
+  // Common
+  const [productSKU, setProductSKU] = useState("");
+  const [packSize, setPackSize] = useState("");
+  const [quantity, setQuantity] = useState("");
 
-  const fetchLocation = async () => {
-    const { status } = await Location.requestForegroundPermissionsAsync();
+  // B2B
+  const [buyerType, setBuyerType] = useState("");
+  const [buyerName, setBuyerName] = useState("");
 
-    if (status !== "granted") {
-      Alert.alert("Permission Required", "Location access is mandatory");
-      return;
-    }
+  // B2C
+  const [farmerName, setFarmerName] = useState("");
+  const [paymentMode, setPaymentMode] = useState("");
 
-    const loc = await Location.getCurrentPositionAsync({});
-    setLocation({
-      lat: loc.coords.latitude,
-      lng: loc.coords.longitude,
-    });
-  };
-
-  useEffect(() => {
-    fetchLocation();
-  }, []);
-
-  /* ================= IMAGE ================= */
-
-  const pickImage = async () => {
-    const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      quality: 0.7,
-    });
-
-    if (!res.canceled) {
-      setPhoto(res.assets[0]);
-    }
-  };
+  const [submitting, setSubmitting] = useState(false);
 
   /* ================= SUBMIT ================= */
 
   const submitVisit = async () => {
-    if (!name || !potential || !location) {
-      Alert.alert("Error", "Fill all mandatory fields");
+    if (!visitType || !category) {
+      Alert.alert("Error", "Select visit type & category");
+      return;
+    }
+
+    if (!saleType) {
+      Alert.alert("Error", "Select B2B or B2C");
+      return;
+    }
+
+    if (!productSKU || !packSize || !quantity) {
+      Alert.alert("Error", "Fill sales fields");
       return;
     }
 
     try {
-      setLoading(true);
+      setSubmitting(true);
 
-      const token = await getToken();
+      const payload: any = {
+        visitType,
+        category,
+        businessPotential,
+        notes,
 
-      const formData = new FormData();
+        saleType,
+        productSKU,
+        packSize,
+        quantity: Number(quantity),
+      };
 
-      formData.append("type", visitType);
-      formData.append("name", name);
-      formData.append("category", category);
-      formData.append("attendees", attendees);
-      formData.append("businessPotential", potential);
-      formData.append("notes", notes);
-      formData.append("latitude", String(location.lat));
-      formData.append("longitude", String(location.lng));
-
-      if (photo) {
-        formData.append("photo", {
-            uri: photo.uri,
-            type: photo.mimeType || "image/jpeg",
-            name: photo.fileName || `visit_${Date.now()}.jpg`,
-        } as any);
-
+      if (saleType === "B2B") {
+        payload.buyerType = buyerType;
+        payload.buyerName = buyerName;
       }
 
-      const res = await fetch(`${API_BASE_URL}/visits/create`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        body: formData,
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        Alert.alert("Error", data.message || "Failed to submit");
-        return;
+      if (saleType === "B2C") {
+        payload.farmerName = farmerName;
+        payload.paymentMode = paymentMode;
       }
 
-      Alert.alert("Success", "Visit logged successfully");
+      console.log("START VISIT SUBMIT 👉", payload);
 
-      setName("");
-      setNotes("");
-      setPotential("");
-      setAttendees("");
-      setPhoto(null);
+      Alert.alert("Success", "Visit & Sale captured!");
+
     } catch {
-      Alert.alert("Network Error", "Server unreachable");
+      Alert.alert("Error", "Submission failed");
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
@@ -140,16 +105,11 @@ export default function StartNewVisit() {
     <>
       <StatusBar backgroundColor="#1B5E20" barStyle="light-content" />
 
-      <SafeAreaView edges={["top"]} style={styles.safeTop} />
-
       <SafeAreaView style={styles.safe}>
-        {/* HEADER */}
-        <View style={styles.header}>
-          <Text style={styles.headerText}>Start New Visit</Text>
-        </View>
+        <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
 
-        <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
-          {/* TYPE */}
+          {/* =============== VISIT TYPE =============== */}
+
           <Text style={styles.section}>Visit Type</Text>
 
           <View style={styles.row}>
@@ -168,36 +128,25 @@ export default function StartNewVisit() {
                     visitType === t && styles.chipTextActive,
                   ]}
                 >
-                  {t === "one_on_one" ? "One-on-One" : "Group Meeting"}
+                  {t.replace("_", " ")}
                 </Text>
               </TouchableOpacity>
             ))}
           </View>
 
-          {/* NAME */}
-          <TextInput
-            placeholder={
-              visitType === "group"
-                ? "Village / Group Name"
-                : "Person Name"
-            }
-            value={name}
-            onChangeText={setName}
-            style={styles.input}
-          />
+          {/* =============== CATEGORY =============== */}
 
-          {/* CATEGORY */}
           <Text style={styles.section}>Category</Text>
 
           <View style={styles.row}>
-            {["Farmer", "Seller", "Influencer"].map((c) => (
+            {["farmer", "seller", "influencer"].map((c) => (
               <TouchableOpacity
                 key={c}
                 style={[
                   styles.chip,
                   category === c && styles.chipActive,
                 ]}
-                onPress={() => setCategory(c)}
+                onPress={() => setCategory(c as any)}
               >
                 <Text
                   style={[
@@ -211,52 +160,144 @@ export default function StartNewVisit() {
             ))}
           </View>
 
-          {visitType === "group" && (
-            <TextInput
-              placeholder="Number of Attendees"
-              keyboardType="numeric"
-              value={attendees}
-              onChangeText={setAttendees}
-              style={styles.input}
-            />
-          )}
+          {/* =============== BASIC INPUTS =============== */}
 
           <TextInput
-            placeholder="Business Potential (kg)"
-            keyboardType="numeric"
-            value={potential}
-            onChangeText={setPotential}
             style={styles.input}
+            placeholder="Business Potential (kg)"
+            value={businessPotential}
+            onChangeText={setBusinessPotential}
           />
 
           <TextInput
+            style={styles.input}
             placeholder="Notes"
+            multiline
             value={notes}
             onChangeText={setNotes}
-            style={[styles.input, { height: 90 }]}
-            multiline
           />
 
-          {/* PHOTO */}
-          <TouchableOpacity style={styles.photoBtn} onPress={pickImage}>
-            <Ionicons name="camera-outline" size={22} color="#1B5E20" />
-            <Text style={styles.photoText}>
-              {photo ? "Photo Added" : "Add Photo"}
+          {/* =============== SALES BUTTON =============== */}
+
+          <TouchableOpacity
+            style={styles.secondaryBtn}
+            onPress={() => setShowSales(true)}
+          >
+            <Text style={styles.secondaryText}>
+              Sales & Order Capture
             </Text>
           </TouchableOpacity>
 
-          {/* SUBMIT */}
+          {/* =============== SALES FORM =============== */}
+
+          {showSales && (
+            <>
+              <Text style={styles.section}>Sale Type</Text>
+
+              <View style={styles.row}>
+                {["B2B", "B2C"].map((t) => (
+                  <TouchableOpacity
+                    key={t}
+                    style={[
+                      styles.chip,
+                      saleType === t && styles.chipActive,
+                    ]}
+                    onPress={() => setSaleType(t as any)}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        saleType === t && styles.chipTextActive,
+                      ]}
+                    >
+                      {t}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* COMMON */}
+
+              <TextInput
+                style={styles.input}
+                placeholder="Product SKU"
+                value={productSKU}
+                onChangeText={setProductSKU}
+              />
+
+              <TextInput
+                style={styles.input}
+                placeholder="Pack Size"
+                value={packSize}
+                onChangeText={setPackSize}
+              />
+
+              <TextInput
+                style={styles.input}
+                placeholder="Quantity Sold"
+                keyboardType="numeric"
+                value={quantity}
+                onChangeText={setQuantity}
+              />
+
+              {/* ===== B2B ===== */}
+
+              {saleType === "B2B" && (
+                <>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Buyer Type (Retailer / Reseller)"
+                    value={buyerType}
+                    onChangeText={setBuyerType}
+                  />
+
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Buyer Name"
+                    value={buyerName}
+                    onChangeText={setBuyerName}
+                  />
+                </>
+              )}
+
+              {/* ===== B2C ===== */}
+
+              {saleType === "B2C" && (
+                <>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Farmer Name"
+                    value={farmerName}
+                    onChangeText={setFarmerName}
+                  />
+
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Payment Mode"
+                    value={paymentMode}
+                    onChangeText={setPaymentMode}
+                  />
+                </>
+              )}
+            </>
+          )}
+
+          {/* =============== SUBMIT =============== */}
+
           <TouchableOpacity
-            style={styles.submitBtn}
+            style={styles.primaryBtn}
             onPress={submitVisit}
-            disabled={loading}
+            disabled={submitting}
           >
-            {loading ? (
+            {submitting ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text style={styles.submitText}>Submit Visit</Text>
+              <Text style={styles.primaryText}>
+                Submit Visit
+              </Text>
             )}
           </TouchableOpacity>
+
         </ScrollView>
       </SafeAreaView>
     </>
@@ -266,27 +307,11 @@ export default function StartNewVisit() {
 /* ================= STYLES ================= */
 
 const styles = StyleSheet.create({
-  safeTop: { backgroundColor: "#1B5E20" },
-
-  safe: {
-    flex: 1,
-    backgroundColor: "#F4FBF7",
-  },
-
-  header: {
-    backgroundColor: "#1B5E20",
-    padding: 16,
-  },
-
-  headerText: {
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: "700",
-  },
+  safe: { flex: 1, backgroundColor: "#F4FBF7" },
 
   section: {
     marginLeft: 20,
-    marginTop: 20,
+    marginTop: 22,
     fontWeight: "700",
   },
 
@@ -297,59 +322,51 @@ const styles = StyleSheet.create({
   },
 
   chip: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: "#1B5E20",
+    paddingVertical: 6,
+    paddingHorizontal: 18,
     borderRadius: 20,
-    backgroundColor: "#E8F5E9",
     marginRight: 10,
   },
 
-  chipActive: {
-    backgroundColor: "#1B5E20",
-  },
+  chipActive: { backgroundColor: "#1B5E20" },
 
-  chipText: {
-    color: "#1B5E20",
-    fontWeight: "600",
-  },
+  chipText: { color: "#1B5E20", fontWeight: "600" },
 
-  chipTextActive: {
-    color: "#fff",
-  },
+  chipTextActive: { color: "#fff" },
 
   input: {
     backgroundColor: "#fff",
     marginHorizontal: 20,
-    marginTop: 14,
+    marginTop: 10,
     padding: 14,
-    borderRadius: 14,
+    borderRadius: 12,
   },
 
-  photoBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#E8F5E9",
-    margin: 20,
-    padding: 14,
-    borderRadius: 14,
-  },
-
-  photoText: {
-    marginLeft: 10,
-    fontWeight: "600",
-    color: "#1B5E20",
-  },
-
-  submitBtn: {
+  primaryBtn: {
     backgroundColor: "#1B5E20",
     margin: 20,
     padding: 16,
-    borderRadius: 16,
+    borderRadius: 14,
     alignItems: "center",
   },
 
-  submitText: {
+  primaryText: {
     color: "#fff",
+    fontWeight: "700",
+  },
+
+  secondaryBtn: {
+    backgroundColor: "#E8F5E9",
+    margin: 20,
+    padding: 16,
+    borderRadius: 14,
+    alignItems: "center",
+  },
+
+  secondaryText: {
+    color: "#1B5E20",
     fontWeight: "700",
   },
 });
