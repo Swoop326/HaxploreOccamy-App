@@ -16,7 +16,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 /* 🔥 BACKEND BASE */
-const API_BASE_URL = "https://058c-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://ed87-103-97-104-149.ngrok-free.app";
 
 export default function DistributorNotifications() {
   const router = useRouter();
@@ -52,16 +52,21 @@ export default function DistributorNotifications() {
       const data = await res.json();
 
       if (!res.ok) {
-        Alert.alert("Error", data.message || "Failed to load notifications");
+        Alert.alert(
+          "Error",
+          data.message || "Failed to load notifications"
+        );
         return;
       }
 
-      setNotifications(data.notifications || []);
+      // ✅ BACKEND RETURNS ARRAY NOW
+      const list = Array.isArray(data)
+        ? data
+        : data.notifications || [];
 
-      const unread = (data.notifications || []).filter(
-        (n: any) => !n.read
-      ).length;
+      setNotifications(list);
 
+      const unread = list.filter((n: any) => !n.read).length;
       setUnreadCount(unread);
     } catch {
       Alert.alert("Network Error", "Server unreachable");
@@ -81,19 +86,25 @@ export default function DistributorNotifications() {
       const token = await getToken();
       if (!token) return;
 
-      await fetch(
+      const res = await fetch(
         `${API_BASE_URL}/distributor/notifications/${id}/read`,
         {
-          method: "POST",
+          method: "PATCH",
           headers: {
             Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
           },
         }
       );
 
+      if (!res.ok) {
+        console.log("Failed to mark notification as read");
+        return;
+      }
+
       setNotifications((prev) =>
         prev.map((n) =>
-          n.id === id ? { ...n, read: true } : n
+          n._id === id ? { ...n, read: true } : n
         )
       );
 
@@ -106,12 +117,15 @@ export default function DistributorNotifications() {
   /* ================= OPEN VISIT ================= */
 
   const openVisit = (item: any) => {
-    markAsRead(item.id);
+    markAsRead(item._id);
 
-    router.push({
-      pathname: "/distributor/visit-detail",
-      params: { id: item.visitId },
-    });
+    // ✅ only navigate if visitId exists
+    if (item.visitId) {
+      router.push({
+        pathname: "/distributor/visit-detail",
+        params: { id: item.visitId },
+      });
+    }
   };
 
   return (
@@ -134,7 +148,6 @@ export default function DistributorNotifications() {
       {/* BODY */}
       <SafeAreaView style={styles.safe}>
         <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
-
           {loading && (
             <ActivityIndicator
               size="large"
@@ -146,7 +159,7 @@ export default function DistributorNotifications() {
           {!loading &&
             notifications.map((item) => (
               <TouchableOpacity
-                key={item.id}
+                key={item._id}
                 style={[
                   styles.notificationCard,
                   !item.read && styles.unreadCard,
@@ -166,13 +179,17 @@ export default function DistributorNotifications() {
                     </Text>
 
                     <Text style={styles.subtitle}>
-                      {item.message || item.village}
+                      {item.message}
+                    </Text>
+
+                    <Text style={styles.date}>
+                      {new Date(
+                        item.createdAt
+                      ).toLocaleString()}
                     </Text>
                   </View>
 
-                  {!item.read && (
-                    <View style={styles.dot} />
-                  )}
+                  {!item.read && <View style={styles.dot} />}
                 </View>
               </TouchableOpacity>
             ))}
@@ -182,7 +199,6 @@ export default function DistributorNotifications() {
               No notifications yet
             </Text>
           )}
-
         </ScrollView>
       </SafeAreaView>
     </>
@@ -259,6 +275,12 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: "#666",
     marginTop: 2,
+  },
+
+  date: {
+    fontSize: 11,
+    color: "#999",
+    marginTop: 4,
   },
 
   dot: {

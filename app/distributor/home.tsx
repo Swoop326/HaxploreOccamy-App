@@ -17,7 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 /* 🔥 BACKEND BASE */
-const API_BASE_URL = "https://058c-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://ed87-103-97-104-149.ngrok-free.app";
 
 export default function DistributorHome() {
   const router = useRouter();
@@ -36,13 +36,9 @@ export default function DistributorHome() {
 
   const [distributorCode, setDistributorCode] = useState("");
 
-  /* ================= TOKEN ================= */
-
   const getToken = async () => {
     return await AsyncStorage.getItem("authToken");
   };
-
-  /* ================= FETCH DISTRIBUTOR INFO ================= */
 
   const fetchDistributorMe = async () => {
     try {
@@ -64,8 +60,6 @@ export default function DistributorHome() {
       console.log("Distributor ME API failed");
     }
   };
-
-  /* ================= FETCH DASHBOARD ================= */
 
   const fetchDashboard = async () => {
     try {
@@ -94,9 +88,9 @@ export default function DistributorHome() {
       setVisits(data.visits || []);
 
       setSummary({
-        today: data.todayCount || 0,
-        completed: data.completedCount || 0,
-        pending: data.pendingCount || 0,
+        today: data.todaysVisits || 0,
+        completed: data.completed || 0,
+        pending: data.pending || 0,
       });
 
       setFieldWork(data.fieldWorkActive || false);
@@ -111,8 +105,6 @@ export default function DistributorHome() {
     fetchDashboard();
     fetchDistributorMe();
   }, []);
-
-  /* ================= FIELD WORK TOGGLE ================= */
 
   const toggleFieldWork = async (value: boolean) => {
     try {
@@ -142,8 +134,6 @@ export default function DistributorHome() {
     }
   };
 
-  /* ================= RENDER VISITS ================= */
-
   const renderVisits = (filter: string) =>
     visits
       .filter((v) => (filter === "today" ? true : v.status === filter))
@@ -172,7 +162,6 @@ export default function DistributorHome() {
             Distributor ID : {distributorCode || "---"}
           </Text>
 
-          {/* 🔔 NOTIFICATION ICON CONNECTED */}
           <TouchableOpacity
             onPress={() => router.push("/distributor/notifications")}
           >
@@ -187,8 +176,7 @@ export default function DistributorHome() {
 
       {/* BODY */}
       <SafeAreaView style={styles.safe}>
-        <ScrollView contentContainerStyle={{ paddingBottom: 130 }}>
-
+        <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
           {loading && (
             <ActivityIndicator
               size="large"
@@ -201,18 +189,12 @@ export default function DistributorHome() {
             <>
               {/* SUMMARY */}
               <View style={styles.summaryRow}>
-                <TouchableOpacity
-                  style={styles.summaryCard}
-                  onPress={() => setActiveView("today")}
-                >
+                <View style={styles.summaryCard}>
                   <Text style={styles.summaryLabel}>Today’s Visits</Text>
                   <Text style={styles.summaryValue}>{summary.today}</Text>
-                </TouchableOpacity>
+                </View>
 
-                <TouchableOpacity
-                  style={styles.summaryCard}
-                  onPress={() => setActiveView("completed")}
-                >
+                <View style={styles.summaryCard}>
                   <Text style={styles.summaryLabel}>Completed</Text>
                   <Text
                     style={[
@@ -222,12 +204,9 @@ export default function DistributorHome() {
                   >
                     {summary.completed}
                   </Text>
-                </TouchableOpacity>
+                </View>
 
-                <TouchableOpacity
-                  style={styles.summaryCard}
-                  onPress={() => setActiveView("pending")}
-                >
+                <View style={styles.summaryCard}>
                   <Text style={styles.summaryLabel}>Pending</Text>
                   <Text
                     style={[
@@ -237,7 +216,7 @@ export default function DistributorHome() {
                   >
                     {summary.pending}
                   </Text>
-                </TouchableOpacity>
+                </View>
               </View>
 
               {/* FIELD WORK */}
@@ -296,7 +275,7 @@ export default function DistributorHome() {
           )}
         </ScrollView>
 
-        {/* BOTTOM TABS */}
+        {/* 🔥 BOTTOM TABS RESTORED */}
         <View style={styles.bottomTabs}>
           <TouchableOpacity
             style={
@@ -435,6 +414,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 
+  /* 🔥 RESTORED */
   bottomTabs: {
     position: "absolute",
     bottom: 0,

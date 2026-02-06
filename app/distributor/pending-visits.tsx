@@ -1,6 +1,5 @@
 import React, { useCallback, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-
 import {
   View,
   Text,
@@ -10,11 +9,11 @@ import {
   StatusBar,
   ActivityIndicator,
 } from "react-native";
-
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 
-const API_BASE_URL = "https://058c-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://ed87-103-97-104-149.ngrok-free.app";
 
 type TabType = "pending" | "today" | "future";
 
@@ -22,21 +21,13 @@ export default function Visits() {
   const router = useRouter();
 
   const [loading, setLoading] = useState(true);
-
   const [allVisits, setAllVisits] = useState<any[]>([]);
-
-  // 🔥 FUTURE VISITS FROM API
   const [futureVisits, setFutureVisits] = useState<any[]>([]);
-
-  // 🔥 PENDING VISITS FROM API
   const [pendingVisits, setPendingVisits] = useState<any[]>([]);
-
   const [activeTab, setActiveTab] = useState<TabType>("today");
 
   const getToken = async () =>
     await AsyncStorage.getItem("authToken");
-
-  /* ---------------- DATE HELPERS ---------------- */
 
   const normalizeDate = (d: Date) =>
     new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -45,8 +36,6 @@ export default function Visits() {
     new Date(v.visitDate || v.scheduledAt);
 
   const todayDate = normalizeDate(new Date());
-
-  /* ---------------- FETCH ASSIGNED (TODAY SOURCE) ---------------- */
 
   const fetchAssignedVisits = async () => {
     try {
@@ -61,7 +50,6 @@ export default function Visits() {
       );
 
       const data = await res.json();
-
       if (!res.ok) return [];
 
       return Array.isArray(data)
@@ -71,8 +59,6 @@ export default function Visits() {
       return [];
     }
   };
-
-  /* ---------------- FETCH FUTURE ---------------- */
 
   const fetchUpcomingVisits = async () => {
     try {
@@ -87,7 +73,6 @@ export default function Visits() {
       );
 
       const data = await res.json();
-
       if (!res.ok) return [];
 
       return Array.isArray(data)
@@ -98,9 +83,6 @@ export default function Visits() {
     }
   };
 
-  /* ---------------- FETCH PENDING ---------------- */
-
-  // 🔥 NEW API ADDED
   const fetchPendingVisits = async () => {
     try {
       const token = await getToken();
@@ -114,7 +96,6 @@ export default function Visits() {
       );
 
       const data = await res.json();
-
       if (!res.ok) return [];
 
       return Array.isArray(data)
@@ -124,8 +105,6 @@ export default function Visits() {
       return [];
     }
   };
-
-  /* ---------------- LOAD ---------------- */
 
   const loadVisits = async () => {
     setLoading(true);
@@ -147,16 +126,12 @@ export default function Visits() {
     }, [])
   );
 
-  /* ---------------- VISIBLE ---------------- */
-
   const visibleVisits =
     activeTab === "pending"
       ? pendingVisits
       : activeTab === "future"
       ? futureVisits
       : allVisits;
-
-  /* ---------------- OPEN ---------------- */
 
   const openVisit = (visitId: string) => {
     router.push({
@@ -165,8 +140,6 @@ export default function Visits() {
     });
   };
 
-  /* ================= UI ================= */
-
   return (
     <>
       <StatusBar backgroundColor="#1B5E20" barStyle="light-content" />
@@ -174,10 +147,18 @@ export default function Visits() {
       <SafeAreaView style={styles.safe}>
         {/* HEADER */}
         <View style={styles.header}>
+          <TouchableOpacity
+            style={styles.backBtn}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            onPress={() => router.push("/distributor/home")}
+          >
+            <Ionicons name="arrow-back" size={30} color="#fff" />
+          </TouchableOpacity>
+
           <Text style={styles.headerText}>Visits</Text>
         </View>
 
-        {/* 🔥 TABS */}
+        {/* TABS */}
         <View style={styles.tabRow}>
           {["pending", "today", "future"].map((t) => (
             <TouchableOpacity
@@ -277,12 +258,25 @@ const styles = StyleSheet.create({
     backgroundColor: "#1B5E20",
     paddingVertical: 16,
     paddingHorizontal: 20,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  backBtn: {
+    position: "absolute",
+    left: 16,
+    height: 40,
+    width: 40,
+    justifyContent: "center",
+    alignContent: "center",
   },
 
   headerText: {
     color: "#fff",
     fontSize: 18,
     fontWeight: "700",
+    flex: 1,
+    textAlign: "center",
   },
 
   tabRow: {

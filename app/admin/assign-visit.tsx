@@ -24,7 +24,7 @@ import DateTimePicker, {
 } from "@react-native-community/datetimepicker";
 
 /* 🔥 BACKEND BASE */
-const API_BASE_URL = "https://058c-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://ed87-103-97-104-149.ngrok-free.app";
 
 export default function AssignVisit() {
   const router = useRouter();
@@ -127,9 +127,12 @@ export default function AssignVisit() {
 
       // 🔥🔥🔥 COMBINE DATE + TIME INTO ONE ISO STRING
       const combinedDateTime = new Date(
-        `${date.toISOString().split("T")[0]}T${time
-          .toTimeString()
-          .slice(0, 8)}`
+        date.getFullYear(),
+        date.getMonth(),
+        date.getDate(),
+        time.getHours(),
+        time.getMinutes(),
+        time.getSeconds()
       );
 
       const payload = {
@@ -139,7 +142,7 @@ export default function AssignVisit() {
         notes,
 
         // ✅ SEND ONLY ONE FIELD
-        visitDate: combinedDateTime.toISOString(),
+        visitDate: combinedDateTime.getTime(),
       };
 
       const res = await fetch(
@@ -281,12 +284,15 @@ export default function AssignVisit() {
             <DateTimePicker
               value={time || new Date()}
               mode="time"
+              is24Hour={true}          // ✅ ANDROID
+              locale="en_GB"           // ✅ iOS forces 24h
               display={
                 Platform.OS === "ios" ? "spinner" : "default"
               }
               onChange={onTimeChange}
-            />
-          )}
+              />
+            )}
+
 
           {/* VILLAGE */}
           <Text style={styles.sectionTitle}>Village</Text>
