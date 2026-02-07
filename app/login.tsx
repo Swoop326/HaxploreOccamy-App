@@ -7,11 +7,13 @@ import {
   StyleSheet,
   Alert,
 } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import CountryPicker, {
   CountryCode,
 } from "react-native-country-picker-modal";
 import { Ionicons } from "@expo/vector-icons";
+
+import i18n from "./i18n";
 
 /* 🔥 NGROK BASE URL */
 const API_BASE_URL =
@@ -19,7 +21,6 @@ const API_BASE_URL =
 
 export default function Login() {
   const router = useRouter();
-  const { lang } = useLocalSearchParams();
 
   const [role, setRole] = useState<
     "admin" | "distributor" | ""
@@ -32,10 +33,7 @@ export default function Login() {
     useState("91");
 
   const [mobile, setMobile] = useState("");
-
-  const [maxDigits, setMaxDigits] =
-    useState(10);
-
+  const [maxDigits] = useState(10);
   const [loading, setLoading] =
     useState(false);
 
@@ -48,8 +46,8 @@ export default function Login() {
 
     if (role === "distributor" && !distributorCode) {
       Alert.alert(
-        "Missing Distributor Code",
-        "Please enter Distributor Code"
+        i18n.t("missing_distributor_code"),
+        i18n.t("enter_distributor_code")
       );
       return;
     }
@@ -82,8 +80,8 @@ export default function Login() {
 
       if (!res.ok) {
         Alert.alert(
-          "Error",
-          data.message || "Failed to send OTP"
+          i18n.t("error"),
+          data.message || i18n.t("otp_failed")
         );
         return;
       }
@@ -101,8 +99,8 @@ export default function Login() {
       });
     } catch {
       Alert.alert(
-        "Network Error",
-        "Server not reachable"
+        i18n.t("network_error"),
+        i18n.t("server_not_reachable")
       );
     } finally {
       setLoading(false);
@@ -130,24 +128,22 @@ export default function Login() {
       </TouchableOpacity>
 
       <Text style={styles.title}>
-        Login via OTP
+        {i18n.t("login_title")}
       </Text>
 
       <Text style={styles.subtitle}>
-        Language:{" "}
-        {lang === "hi" ? "हिंदी" : "English"}
+        {i18n.t("login_subtitle")}
       </Text>
 
       <Text style={styles.label}>
-        Select Role
+        {i18n.t("select_role")}
       </Text>
 
       <View style={styles.roleRow}>
         <TouchableOpacity
           style={[
             styles.roleBtn,
-            role === "admin" &&
-              styles.roleActive,
+            role === "admin" && styles.roleActive,
           ]}
           onPress={() => setRole("admin")}
         >
@@ -158,7 +154,7 @@ export default function Login() {
                 styles.roleTextActive,
             ]}
           >
-            Admin
+            {i18n.t("admin")}
           </Text>
         </TouchableOpacity>
 
@@ -168,9 +164,7 @@ export default function Login() {
             role === "distributor" &&
               styles.roleActive,
           ]}
-          onPress={() =>
-            setRole("distributor")
-          }
+          onPress={() => setRole("distributor")}
         >
           <Text
             style={[
@@ -179,14 +173,14 @@ export default function Login() {
                 styles.roleTextActive,
             ]}
           >
-            Distributor
+            {i18n.t("distributor")}
           </Text>
         </TouchableOpacity>
       </View>
 
       {role === "distributor" && (
         <TextInput
-          placeholder="Distributor Code"
+          placeholder={i18n.t("distributor_code")}
           style={styles.input}
           value={distributorCode}
           onChangeText={setDistributorCode}
@@ -196,42 +190,33 @@ export default function Login() {
       )}
 
       <View style={styles.mobileRow}>
-        <TouchableOpacity
-          style={styles.countryBox}
-        >
+        <TouchableOpacity style={styles.countryBox}>
           <CountryPicker
             withFilter
             withFlag
             withCallingCode
             countryCode={countryCode}
             onSelect={(country) => {
-              setCountryCode(
-                country.cca2
-              );
-
+              setCountryCode(country.cca2);
               setCallingCode(
                 country.callingCode[0]
               );
-
               setMobile("");
             }}
           />
-
           <Text style={styles.code}>
             +{callingCode}
           </Text>
         </TouchableOpacity>
 
         <TextInput
-          placeholder="Mobile Number"
+          placeholder={i18n.t("mobile_number")}
           keyboardType="number-pad"
           style={styles.mobileInput}
           value={mobile}
           maxLength={maxDigits}
           onChangeText={(val) =>
-            setMobile(
-              val.replace(/[^0-9]/g, "")
-            )
+            setMobile(val.replace(/[^0-9]/g, ""))
           }
         />
       </View>
@@ -239,23 +224,20 @@ export default function Login() {
       <TouchableOpacity
         style={[
           styles.loginBtn,
-          (!mobile || !role) && {
-            opacity: 0.5,
-          },
+          (!mobile || !role) && { opacity: 0.5 },
         ]}
         disabled={!mobile || !role || loading}
         onPress={sendOtp}
       >
         <Text style={styles.loginText}>
           {loading
-            ? "Sending..."
-            : "Send OTP"}
+            ? i18n.t("sending")
+            : i18n.t("send_otp")}
         </Text>
       </TouchableOpacity>
     </View>
   );
 }
-
 
 const styles = StyleSheet.create({
   container: {

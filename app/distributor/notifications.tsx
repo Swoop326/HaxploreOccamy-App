@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
+
 import { useRouter } from "expo-router";
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
+
 import {
   View,
   Text,
@@ -12,8 +14,13 @@ import {
   ActivityIndicator,
   Alert,
 } from "react-native";
+
 import { Ionicons } from "@expo/vector-icons";
+
 import { SafeAreaView } from "react-native-safe-area-context";
+
+/* ✅ LANGUAGE */
+import i18n from "../i18n";
 
 /* 🔥 BACKEND BASE */
 const API_BASE_URL = "https://105b-103-97-104-149.ngrok-free.app";
@@ -49,8 +56,8 @@ export default function DistributorNotifications() {
 
       if (!res.ok) {
         Alert.alert(
-          "Error",
-          data.message || "Failed to load notifications"
+          i18n.t("error"),
+          data.message || i18n.t("failed_to_load_notifications")
         );
         return;
       }
@@ -64,7 +71,10 @@ export default function DistributorNotifications() {
       const unread = list.filter((n: any) => !n.read).length;
       setUnreadCount(unread);
     } catch {
-      Alert.alert("Network Error", "Server unreachable");
+      Alert.alert(
+        i18n.t("network_error"),
+        i18n.t("server_not_reachable")
+      );
     } finally {
       setLoading(false);
     }
@@ -120,30 +130,25 @@ export default function DistributorNotifications() {
       <StatusBar backgroundColor="#1B5E20" barStyle="light-content" />
 
       {/* HEADER */}
-      {/* HEADER */}
-<SafeAreaView edges={["top"]} style={styles.headerSafe}>
-  <View style={styles.header}>
+      <SafeAreaView edges={["top"]} style={styles.headerSafe}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()}>
+            <Ionicons name="arrow-back" size={24} color="#fff" />
+          </TouchableOpacity>
 
-    {/* BACK BUTTON */}
-    <TouchableOpacity onPress={() => router.back()}>
-      <Ionicons name="arrow-back" size={24} color="#fff" />
-    </TouchableOpacity>
+          <Text style={styles.headerText}>
+            {i18n.t("notifications")}
+          </Text>
 
-    {/* TITLE CENTER */}
-    <Text style={styles.headerText}>Notifications</Text>
-
-    {/* BADGE RIGHT */}
-    {unreadCount > 0 ? (
-      <View style={styles.badge}>
-        <Text style={styles.badgeText}>{unreadCount}</Text>
-      </View>
-    ) : (
-      <View style={{ width: 22 }} />
-    )}
-
-  </View>
-</SafeAreaView>
-
+          {unreadCount > 0 ? (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{unreadCount}</Text>
+            </View>
+          ) : (
+            <View style={{ width: 22 }} />
+          )}
+        </View>
+      </SafeAreaView>
 
       {/* BODY */}
       <SafeAreaView style={styles.safe}>
@@ -175,7 +180,7 @@ export default function DistributorNotifications() {
 
                   <View style={{ marginLeft: 10, flex: 1 }}>
                     <Text style={styles.title}>
-                      {item.title || "New Visit Assigned"}
+                      {item.title || i18n.t("new_visit_assigned")}
                     </Text>
 
                     <Text style={styles.subtitle}>
@@ -183,9 +188,7 @@ export default function DistributorNotifications() {
                     </Text>
 
                     <Text style={styles.date}>
-                      {new Date(
-                        item.createdAt
-                      ).toLocaleString()}
+                      {new Date(item.createdAt).toLocaleString()}
                     </Text>
                   </View>
 
@@ -196,7 +199,7 @@ export default function DistributorNotifications() {
 
           {!loading && notifications.length === 0 && (
             <Text style={styles.emptyText}>
-              No notifications yet
+              {i18n.t("no_notifications")}
             </Text>
           )}
         </ScrollView>
@@ -208,7 +211,6 @@ export default function DistributorNotifications() {
         >
           <Ionicons name="refresh" size={24} color="#fff" />
         </TouchableOpacity>
-
       </SafeAreaView>
     </>
   );
@@ -305,7 +307,6 @@ const styles = StyleSheet.create({
     color: "#777",
   },
 
-  /* 🔥 REFRESH BUTTON */
   refreshBtn: {
     position: "absolute",
     bottom: 24,

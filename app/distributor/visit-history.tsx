@@ -41,7 +41,7 @@ export default function VisitHistory() {
       if (!token) return;
 
       const res = await fetch(
-        `${API_BASE_URL}/distributor/visits?status=completed`,
+        `${API_BASE_URL}/distributor/history`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -50,13 +50,14 @@ export default function VisitHistory() {
       );
 
       const data = await res.json();
+      console.log("HISTORY API RESPONSE 👉", data);
 
       if (!res.ok) {
         Alert.alert("Error", data.message || "Failed to load history");
         return;
       }
 
-      setVisits(data.visits || []);
+      setVisits(Array.isArray(data) ? data : data.visits || []);
     } catch {
       Alert.alert("Network Error", "Server unreachable");
     } finally {
@@ -107,24 +108,31 @@ export default function VisitHistory() {
                   })
                 }
               >
-                <Text style={styles.title}>
-                  {v.personName || v.village}
-                </Text>
+                <View>
+                  <Text style={styles.title}>
+                    {v.personName || v.village || "Visit"}
+                  </Text>
 
-                <Text style={styles.sub}>
-                  {v.category} · {v.businessPotential}kg
-                </Text>
+                  <Text style={styles.sub}>
+                    {v.type === "group"
+                      ? "Group Meeting"
+                      : "One-on-One"}{" "}
+                    • {v.category || "General"}
+                  </Text>
 
-                <Text
-                  style={[
-                    styles.status,
-                    v.status === "completed" && {
-                      color: "#2E7D32",
-                    },
-                  ]}
-                >
-                  {v.status.toUpperCase()}
-                </Text>
+                  <Text style={styles.time}>
+                    {new Date(
+                      v.visitDate || v.scheduledAt
+                    ).toLocaleString()}
+                  </Text>
+                </View>
+
+                {/* STATUS BADGE */}
+                <View style={[styles.badge, styles.todayBadge]}>
+                  <Text style={styles.badgeText}>
+                    {(v.status || "completed").toUpperCase()}
+                  </Text>
+                </View>
               </TouchableOpacity>
             ))}
 
@@ -173,8 +181,11 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     marginHorizontal: 20,
     marginTop: 14,
-    padding: 14,
+    padding: 16,
     borderRadius: 14,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
 
   title: {
@@ -183,15 +194,32 @@ const styles = StyleSheet.create({
   },
 
   sub: {
-    marginTop: 4,
     fontSize: 12,
-    color: "#666",
+    color: "#777",
+    marginTop: 2,
   },
 
-  status: {
-    marginTop: 6,
-    fontSize: 12,
+  time: {
+    fontSize: 11,
+    color: "#999",
+    marginTop: 2,
+  },
+
+  badge: {
+    backgroundColor: "#E8F5E9",
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 20,
+  },
+
+  todayBadge: {
+    backgroundColor: "#E8F5E9",
+  },
+
+  badgeText: {
     fontWeight: "700",
+    fontSize: 11,
+    color: "#2E7D32",
   },
 
   empty: {

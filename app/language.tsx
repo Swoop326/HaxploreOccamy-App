@@ -7,11 +7,22 @@ import {
 import { useRouter } from "expo-router";
 import { useState } from "react";
 
+import { setLanguage } from "./i18n";
+
 export default function Language() {
   const router = useRouter();
 
   const [selected, setSelected] =
     useState<"en" | "hi" | null>(null);
+
+  const handleContinue = async () => {
+    if (!selected) return;
+
+    // save selected language
+    await setLanguage(selected);
+
+    router.replace("/login");
+  };
 
   return (
     <View style={styles.container}>
@@ -26,8 +37,7 @@ export default function Language() {
       <TouchableOpacity
         style={[
           styles.card,
-          selected === "en" &&
-            styles.activeCard,
+          selected === "en" && styles.activeCard,
         ]}
         onPress={() => setSelected("en")}
       >
@@ -37,15 +47,14 @@ export default function Language() {
       </TouchableOpacity>
 
       <TouchableOpacity
-        style={[    
+        style={[
           styles.card,
-          selected === "hi" &&
-            styles.activeCard,
+          selected === "hi" && styles.activeCard,
         ]}
         onPress={() => setSelected("hi")}
       >
         <Text style={styles.langTitle}>
-          हिंदी
+          Hindi
         </Text>
       </TouchableOpacity>
 
@@ -55,12 +64,7 @@ export default function Language() {
           !selected && { opacity: 0.5 },
         ]}
         disabled={!selected}
-        onPress={() =>
-          router.replace({
-            pathname: "/login",
-            params: { lang: selected },
-          })
-        }
+        onPress={handleContinue}
       >
         <Text style={styles.btnText}>
           Continue →

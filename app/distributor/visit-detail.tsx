@@ -37,7 +37,7 @@ export default function VisitDetail() {
       if (!token) return;
 
       const res = await fetch(
-        `${API_BASE_URL}/distributor/visits/${id}`,
+        `${API_BASE_URL}/distributor/history/${id}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,

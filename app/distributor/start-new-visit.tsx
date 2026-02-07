@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
-import { useRouter } from "expo-router";
+import React, { useState, useEffect } from "react";
+import { useRouter, useLocalSearchParams } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import {
   View,
@@ -11,13 +12,22 @@ import {
   StatusBar,
   ActivityIndicator,
   Alert,
+  Image,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
+import * as Location from "expo-location";
+import * as ImagePicker from "expo-image-picker";
+
+/* 🔥 BACKEND BASE */
+const API_BASE_URL = "https://105b-103-97-104-149.ngrok-free.app";
+
 export default function StartVisit() {
   const router = useRouter();
+
+  const { assignedVisitId } = useLocalSearchParams();
 
   /* ================= STATES ================= */
 
@@ -47,6 +57,54 @@ export default function StartVisit() {
 
   const [submitting, setSubmitting] = useState(false);
 
+  /* 🔥 NEW STATES (ADDED ONLY) */
+  const [latitude, setLatitude] = useState<number | null>(null);
+  const [longitude, setLongitude] = useState<number | null>(null);
+
+  const [imageUri, setImageUri] = useState<string | null>(null);
+
+  /* ================= LOCATION ================= */
+
+  useEffect(() => {
+    (async () => {
+      const { status } =
+        await Location.requestForegroundPermissionsAsync();
+
+      if (status !== "granted") {
+        Alert.alert(
+          "Permission Required",
+          "Location access is needed to start visit"
+        );
+        return;
+      }
+
+      const loc = await Location.getCurrentPositionAsync({});
+      setLatitude(loc.coords.latitude);
+      setLongitude(loc.coords.longitude);
+    })();
+  }, []);
+
+  /* ================= IMAGE PICK ================= */
+
+  const captureImage = async () => {
+    const permission =
+      await ImagePicker.requestCameraPermissionsAsync();
+
+    if (!permission.granted) {
+      Alert.alert("Permission required", "Camera access needed");
+      return;
+    }
+
+    const result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      quality: 0.7,
+    });
+
+    if (!result.canceled) {
+      setImageUri(result.assets[0].uri);
+    }
+  };
+
   /* ================= SUBMIT ================= */
 
   const submitVisit = async () => {
@@ -68,31 +126,76 @@ export default function StartVisit() {
     try {
       setSubmitting(true);
 
-      const payload: any = {
-        visitType,
-        category,
-        businessPotential,
-        notes,
+      const token = await AsyncStorage.getItem("authToken");
 
-        saleType,
-        productSKU,
-        packSize,
-        quantity: Number(quantity),
-      };
+      if (!token) {
+        Alert.alert("Auth Error", "Login again");
+        return;
+      }
+
+      const formData = new FormData();
+
+      /* 🔥 ADDED */
+      formData.append("assignedVisitId", String(assignedVisitId));
+
+      formData.append("visitType", visitType);
+      formData.append("category", category);
+      formData.append("businessPotential", businessPotential);
+      formData.append("notes", notes);
+
+      formData.append("saleType", saleType);
+      formData.append("productSKU", productSKU);
+      formData.append("packSize", packSize);
+      formData.append("quantity", quantity);
+
+      /* 🔥 ADDED */
+      if (latitude && longitude) {
+        formData.append("latitude", String(latitude));
+        formData.append("longitude", String(longitude));
+      }
+
+      /* 🔥 ADDED */
+      if (imageUri) {
+        formData.append("visitImage", {
+          uri: imageUri,
+          name: "visit.jpg",
+          type: "image/jpeg",
+        } as any);
+      }
 
       if (saleType === "B2B") {
-        payload.buyerType = buyerType;
-        payload.buyerName = buyerName;
+        formData.append("buyerType", buyerType);
+        formData.append("buyerName", buyerName);
       }
 
       if (saleType === "B2C") {
-        payload.farmerName = farmerName;
-        payload.paymentMode = paymentMode;
+        formData.append("farmerName", farmerName);
+        formData.append("paymentMode", paymentMode);
       }
 
-      console.log("START VISIT SUBMIT 👉", payload);
+      const res = await fetch(
+        `${API_BASE_URL}/field-visits/create`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          body: formData,
+        }
+      );
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        Alert.alert(
+          "Error",
+          data.message || "Failed to submit visit"
+        );
+        return;
+      }
 
       Alert.alert("Success", "Visit & Sale captured!");
+      router.back();
     } catch {
       Alert.alert("Error", "Submission failed");
     } finally {
@@ -170,7 +273,7 @@ export default function StartVisit() {
             ))}
           </View>
 
-          {/* INPUTS */}
+          {/* BUSINESS */}
           <TextInput
             style={styles.input}
             placeholder="Business Potential (kg)"
@@ -178,6 +281,28 @@ export default function StartVisit() {
             onChangeText={setBusinessPotential}
           />
 
+          {/* 🔥 IMAGE ABOVE NOTES */}
+          <TouchableOpacity
+            style={styles.secondaryBtn}
+            onPress={captureImage}
+          >
+            <Text style={styles.secondaryText}>
+              Capture Visit Image
+            </Text>
+          </TouchableOpacity>
+
+          {imageUri && (
+            <Image
+              source={{ uri: imageUri }}
+              style={{
+                height: 160,
+                marginHorizontal: 20,
+                borderRadius: 12,
+              }}
+            />
+          )}
+
+          {/* NOTES */}
           <TextInput
             style={styles.input}
             placeholder="Notes"
@@ -185,6 +310,12 @@ export default function StartVisit() {
             value={notes}
             onChangeText={setNotes}
           />
+
+          {/* NOTE */}
+          <Text style={styles.noteText}>
+            If no sales or orders are made during this visit, please open Sales &
+            Order Capture and enter quantity as 0.
+          </Text>
 
           {/* SALES BUTTON */}
           <TouchableOpacity
@@ -196,7 +327,7 @@ export default function StartVisit() {
             </Text>
           </TouchableOpacity>
 
-          {/* 🔥 SALES FORM RESTORED */}
+          {/* SALES FORM */}
           {showSales && (
             <>
               <Text style={styles.section}>Sale Type</Text>
@@ -307,9 +438,7 @@ export default function StartVisit() {
 /* ================= STYLES ================= */
 
 const styles = StyleSheet.create({
-  headerSafe: {
-    backgroundColor: "#1B5E20",
-  },
+  headerSafe: { backgroundColor: "#1B5E20" },
 
   header: {
     backgroundColor: "#1B5E20",
@@ -371,10 +500,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  primaryText: {
-    color: "#fff",
-    fontWeight: "700",
-  },
+  primaryText: { color: "#fff", fontWeight: "700" },
 
   secondaryBtn: {
     backgroundColor: "#E8F5E9",
@@ -387,5 +513,13 @@ const styles = StyleSheet.create({
   secondaryText: {
     color: "#1B5E20",
     fontWeight: "700",
+  },
+
+  noteText: {
+    marginHorizontal: 20,
+    marginTop: 10,
+    fontSize: 13,
+    color: "#666",
+    fontStyle: "italic",
   },
 });

@@ -136,7 +136,7 @@ export default function Visits() {
   const openVisit = (visitId: string) => {
     router.push({
       pathname: "/distributor/start-new-visit",
-      params: { visitId },
+      params: { assignedVisitId: visitId  },
     });
   };
 

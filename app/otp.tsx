@@ -12,6 +12,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+import i18n, { loadLanguage } from "./i18n";
+
 /* 🔥 NGROK BASE URL */
 const API_BASE_URL = "https://105b-103-97-104-149.ngrok-free.app";
 
@@ -32,8 +34,12 @@ export default function Otp() {
 
   const inputs = useRef<(TextInput | null)[]>([]);
 
-  /* ================= SHAKE ================= */
+  /* ================= LOAD LANGUAGE ================= */
+  useEffect(() => {
+    loadLanguage();
+  }, []);
 
+  /* ================= SHAKE ================= */
   const shakeAnim = useRef(new Animated.Value(0)).current;
 
   const triggerShake = () => {
@@ -62,7 +68,6 @@ export default function Otp() {
   };
 
   /* ================= TIMER ================= */
-
   useEffect(() => {
     if (resendTimer === 0) return;
 
@@ -90,7 +95,6 @@ export default function Otp() {
   };
 
   /* ================= VERIFY OTP ================= */
-
   const verifyOtp = async () => {
     if (otp.join("").length < 6) {
       triggerShake();
@@ -118,39 +122,35 @@ export default function Otp() {
         setOtp(["", "", "", "", "", ""]);
         inputs.current[0]?.focus();
 
-        Alert.alert("Error", data.message || "OTP verification failed");
+        Alert.alert(
+          i18n.t("error"),
+          data.message || i18n.t("otp_verify_failed")
+        );
         return;
       }
 
       /* ================= SAVE TOKEN ================= */
-
       await AsyncStorage.setItem("authToken", data.token);
-
-      const t = await AsyncStorage.getItem("authToken");
-      console.log("TOKEN AFTER SAVE =", t);
-
-
       await AsyncStorage.setItem("role", data.role);
       await AsyncStorage.setItem("userId", data.userId);
 
-      console.log("TOKEN SAVED ✅", data.token);
-
       /* ================= REDIRECT ================= */
-
       if (data.role === "admin") {
         router.replace("/admin/home");
       } else {
         router.replace("/distributor/home");
       }
     } catch {
-      Alert.alert("Network error", "Server unreachable");
+      Alert.alert(
+        i18n.t("network_error"),
+        i18n.t("server_not_reachable")
+      );
     } finally {
       setLoading(false);
     }
   };
 
   /* ================= RESEND ================= */
-
   const resendOtp = async () => {
     try {
       setResendTimer(30);
@@ -165,9 +165,15 @@ export default function Otp() {
         }),
       });
 
-      Alert.alert("OTP Sent", "New OTP sent successfully");
+      Alert.alert(
+        i18n.t("otp_sent"),
+        i18n.t("otp_sent_success")
+      );
     } catch {
-      Alert.alert("Error", "Unable to resend OTP");
+      Alert.alert(
+        i18n.t("error"),
+        i18n.t("otp_resend_failed")
+      );
     }
   };
 
@@ -178,10 +184,10 @@ export default function Otp() {
         <Ionicons name="arrow-back" size={24} color="#2E7D32" />
       </TouchableOpacity>
 
-      <Text style={styles.title}>Enter OTP</Text>
+      <Text style={styles.title}>{i18n.t("enter_otp")}</Text>
 
       <Text style={styles.subtitle}>
-        Sent to +{callingCode} {mobile}
+        {i18n.t("otp_sent_to")} +{callingCode} {mobile}
       </Text>
 
       {/* OTP */}
@@ -213,7 +219,7 @@ export default function Otp() {
         disabled={loading}
       >
         <Text style={styles.verifyText}>
-          {loading ? "Verifying..." : "Verify OTP"}
+          {loading ? i18n.t("verifying") : i18n.t("verify_otp")}
         </Text>
       </TouchableOpacity>
 
@@ -221,11 +227,13 @@ export default function Otp() {
       <View style={styles.resendBox}>
         {resendTimer > 0 ? (
           <Text style={styles.timerText}>
-            Resend OTP in {resendTimer}s
+            {i18n.t("resend_in")} {resendTimer}s
           </Text>
         ) : (
           <TouchableOpacity onPress={resendOtp}>
-            <Text style={styles.resendText}>Resend OTP</Text>
+            <Text style={styles.resendText}>
+              {i18n.t("resend_otp")}
+            </Text>
           </TouchableOpacity>
         )}
       </View>
@@ -234,7 +242,6 @@ export default function Otp() {
 }
 
 /* ================= STYLES ================= */
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -242,32 +249,27 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 24,
   },
-
   backBtn: {
     position: "absolute",
     top: 50,
     left: 20,
   },
-
   title: {
     fontSize: 26,
     fontWeight: "700",
     color: "#2E7D32",
     textAlign: "center",
   },
-
   subtitle: {
     textAlign: "center",
     color: "#666",
     marginBottom: 30,
   },
-
   otpRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     marginBottom: 20,
   },
-
   otpBox: {
     width: 48,
     height: 54,
@@ -278,30 +280,25 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 18,
   },
-
   verifyBtn: {
     backgroundColor: "#2E7D32",
     padding: 16,
     borderRadius: 14,
   },
-
   verifyText: {
     color: "#fff",
     textAlign: "center",
     fontWeight: "700",
     fontSize: 16,
   },
-
   resendBox: {
     marginTop: 18,
     alignItems: "center",
   },
-
   resendText: {
     color: "#2E7D32",
     fontWeight: "700",
   },
-
   timerText: {
     color: "#888",
   },
