@@ -37,7 +37,7 @@ export default function Language() {
       </TouchableOpacity>
 
       <TouchableOpacity
-        style={[
+        style={[    
           styles.card,
           selected === "hi" &&
             styles.activeCard,

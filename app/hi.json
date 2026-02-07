@@ -1,0 +1,16 @@
+{
+  "choose_language": "भाषा चुनें",
+  "select_language": "अपनी पसंदीदा भाषा चुनें",
+  "continue": "जारी रखें →",
+
+  "login_title": "ओटीपी द्वारा लॉगिन",
+  "select_role": "भूमिका चुनें",
+  "admin": "प्रशासक",
+  "distributor": "डिस्ट्रिब्यूटर",
+  "distributor_code": "डिस्ट्रिब्यूटर कोड",
+  "mobile": "मोबाइल नंबर",
+  "send_otp": "ओटीपी भेजें",
+  "sending": "भेजा जा रहा है...",
+  "network_error": "नेटवर्क त्रुटि",
+  "server_error": "सर्वर उपलब्ध नहीं है"
+}

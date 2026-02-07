@@ -16,7 +16,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 /* 🔥 BACKEND BASE */
-const API_BASE_URL = "https://ed87-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://105b-103-97-104-149.ngrok-free.app";
 
 export default function DistributorNotifications() {
   const router = useRouter();
@@ -25,13 +25,9 @@ export default function DistributorNotifications() {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
 
-  /* ================= TOKEN ================= */
-
   const getToken = async () => {
     return await AsyncStorage.getItem("authToken");
   };
-
-  /* ================= FETCH NOTIFICATIONS ================= */
 
   const fetchNotifications = async () => {
     try {
@@ -59,7 +55,6 @@ export default function DistributorNotifications() {
         return;
       }
 
-      // ✅ BACKEND RETURNS ARRAY NOW
       const list = Array.isArray(data)
         ? data
         : data.notifications || [];
@@ -79,8 +74,6 @@ export default function DistributorNotifications() {
     fetchNotifications();
   }, []);
 
-  /* ================= MARK AS READ ================= */
-
   const markAsRead = async (id: string) => {
     try {
       const token = await getToken();
@@ -97,10 +90,7 @@ export default function DistributorNotifications() {
         }
       );
 
-      if (!res.ok) {
-        console.log("Failed to mark notification as read");
-        return;
-      }
+      if (!res.ok) return;
 
       setNotifications((prev) =>
         prev.map((n) =>
@@ -114,12 +104,9 @@ export default function DistributorNotifications() {
     }
   };
 
-  /* ================= OPEN VISIT ================= */
-
   const openVisit = (item: any) => {
     markAsRead(item._id);
 
-    // ✅ only navigate if visitId exists
     if (item.visitId) {
       router.push({
         pathname: "/distributor/visit-detail",
@@ -133,21 +120,34 @@ export default function DistributorNotifications() {
       <StatusBar backgroundColor="#1B5E20" barStyle="light-content" />
 
       {/* HEADER */}
-      <SafeAreaView edges={["top"]} style={styles.headerSafe}>
-        <View style={styles.header}>
-          <Text style={styles.headerText}>Notifications</Text>
+      {/* HEADER */}
+<SafeAreaView edges={["top"]} style={styles.headerSafe}>
+  <View style={styles.header}>
 
-          {unreadCount > 0 && (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{unreadCount}</Text>
-            </View>
-          )}
-        </View>
-      </SafeAreaView>
+    {/* BACK BUTTON */}
+    <TouchableOpacity onPress={() => router.back()}>
+      <Ionicons name="arrow-back" size={24} color="#fff" />
+    </TouchableOpacity>
+
+    {/* TITLE CENTER */}
+    <Text style={styles.headerText}>Notifications</Text>
+
+    {/* BADGE RIGHT */}
+    {unreadCount > 0 ? (
+      <View style={styles.badge}>
+        <Text style={styles.badgeText}>{unreadCount}</Text>
+      </View>
+    ) : (
+      <View style={{ width: 22 }} />
+    )}
+
+  </View>
+</SafeAreaView>
+
 
       {/* BODY */}
       <SafeAreaView style={styles.safe}>
-        <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
+        <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
           {loading && (
             <ActivityIndicator
               size="large"
@@ -200,6 +200,15 @@ export default function DistributorNotifications() {
             </Text>
           )}
         </ScrollView>
+
+        {/* 🔥 REFRESH BUTTON */}
+        <TouchableOpacity
+          style={styles.refreshBtn}
+          onPress={fetchNotifications}
+        >
+          <Ionicons name="refresh" size={24} color="#fff" />
+        </TouchableOpacity>
+
       </SafeAreaView>
     </>
   );
@@ -294,5 +303,19 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 60,
     color: "#777",
+  },
+
+  /* 🔥 REFRESH BUTTON */
+  refreshBtn: {
+    position: "absolute",
+    bottom: 24,
+    right: 20,
+    backgroundColor: "#1B5E20",
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    justifyContent: "center",
+    alignItems: "center",
+    elevation: 4,
   },
 });

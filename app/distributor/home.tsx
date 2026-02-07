@@ -17,7 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 /* 🔥 BACKEND BASE */
-const API_BASE_URL = "https://ed87-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://105b-103-97-104-149.ngrok-free.app";
 
 export default function DistributorHome() {
   const router = useRouter();

@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useRouter } from "expo-router";
+
 import {
   View,
   Text,
@@ -12,8 +14,11 @@ import {
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 
 export default function StartVisit() {
+  const router = useRouter();
+
   /* ================= STATES ================= */
 
   const [visitType, setVisitType] =
@@ -25,23 +30,18 @@ export default function StartVisit() {
   const [businessPotential, setBusinessPotential] = useState("");
   const [notes, setNotes] = useState("");
 
-  /* ---- Sales Capture ---- */
-
   const [showSales, setShowSales] = useState(false);
 
   const [saleType, setSaleType] =
     useState<"B2B" | "B2C" | null>(null);
 
-  // Common
   const [productSKU, setProductSKU] = useState("");
   const [packSize, setPackSize] = useState("");
   const [quantity, setQuantity] = useState("");
 
-  // B2B
   const [buyerType, setBuyerType] = useState("");
   const [buyerName, setBuyerName] = useState("");
 
-  // B2C
   const [farmerName, setFarmerName] = useState("");
   const [paymentMode, setPaymentMode] = useState("");
 
@@ -93,7 +93,6 @@ export default function StartVisit() {
       console.log("START VISIT SUBMIT 👉", payload);
 
       Alert.alert("Success", "Visit & Sale captured!");
-
     } catch {
       Alert.alert("Error", "Submission failed");
     } finally {
@@ -105,11 +104,23 @@ export default function StartVisit() {
     <>
       <StatusBar backgroundColor="#1B5E20" barStyle="light-content" />
 
+      {/* HEADER */}
+      <SafeAreaView edges={["top"]} style={styles.headerSafe}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()}>
+            <Ionicons name="arrow-back" size={24} color="#fff" />
+          </TouchableOpacity>
+
+          <Text style={styles.headerText}>Start Visit</Text>
+
+          <View style={{ width: 24 }} />
+        </View>
+      </SafeAreaView>
+
       <SafeAreaView style={styles.safe}>
         <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
 
-          {/* =============== VISIT TYPE =============== */}
-
+          {/* VISIT TYPE */}
           <Text style={styles.section}>Visit Type</Text>
 
           <View style={styles.row}>
@@ -134,8 +145,7 @@ export default function StartVisit() {
             ))}
           </View>
 
-          {/* =============== CATEGORY =============== */}
-
+          {/* CATEGORY */}
           <Text style={styles.section}>Category</Text>
 
           <View style={styles.row}>
@@ -160,8 +170,7 @@ export default function StartVisit() {
             ))}
           </View>
 
-          {/* =============== BASIC INPUTS =============== */}
-
+          {/* INPUTS */}
           <TextInput
             style={styles.input}
             placeholder="Business Potential (kg)"
@@ -177,8 +186,7 @@ export default function StartVisit() {
             onChangeText={setNotes}
           />
 
-          {/* =============== SALES BUTTON =============== */}
-
+          {/* SALES BUTTON */}
           <TouchableOpacity
             style={styles.secondaryBtn}
             onPress={() => setShowSales(true)}
@@ -188,8 +196,7 @@ export default function StartVisit() {
             </Text>
           </TouchableOpacity>
 
-          {/* =============== SALES FORM =============== */}
-
+          {/* 🔥 SALES FORM RESTORED */}
           {showSales && (
             <>
               <Text style={styles.section}>Sale Type</Text>
@@ -216,8 +223,6 @@ export default function StartVisit() {
                 ))}
               </View>
 
-              {/* COMMON */}
-
               <TextInput
                 style={styles.input}
                 placeholder="Product SKU"
@@ -240,13 +245,11 @@ export default function StartVisit() {
                 onChangeText={setQuantity}
               />
 
-              {/* ===== B2B ===== */}
-
               {saleType === "B2B" && (
                 <>
                   <TextInput
                     style={styles.input}
-                    placeholder="Buyer Type (Retailer / Reseller)"
+                    placeholder="Buyer Type"
                     value={buyerType}
                     onChangeText={setBuyerType}
                   />
@@ -259,8 +262,6 @@ export default function StartVisit() {
                   />
                 </>
               )}
-
-              {/* ===== B2C ===== */}
 
               {saleType === "B2C" && (
                 <>
@@ -282,8 +283,7 @@ export default function StartVisit() {
             </>
           )}
 
-          {/* =============== SUBMIT =============== */}
-
+          {/* SUBMIT */}
           <TouchableOpacity
             style={styles.primaryBtn}
             onPress={submitVisit}
@@ -307,6 +307,25 @@ export default function StartVisit() {
 /* ================= STYLES ================= */
 
 const styles = StyleSheet.create({
+  headerSafe: {
+    backgroundColor: "#1B5E20",
+  },
+
+  header: {
+    backgroundColor: "#1B5E20",
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+
+  headerText: {
+    color: "#fff",
+    fontSize: 18,
+    fontWeight: "700",
+  },
+
   safe: { flex: 1, backgroundColor: "#F4FBF7" },
 
   section: {

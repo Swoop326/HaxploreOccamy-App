@@ -13,7 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
-const API_BASE_URL = "https://ed87-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://105b-103-97-104-149.ngrok-free.app";
 
 type TabType = "pending" | "today" | "future";
 
@@ -147,16 +147,14 @@ export default function Visits() {
       <SafeAreaView style={styles.safe}>
         {/* HEADER */}
         <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.backBtn}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            onPress={() => router.push("/distributor/home")}
-          >
-            <Ionicons name="arrow-back" size={30} color="#fff" />
+          <TouchableOpacity onPress={() => router.back()}>
+            <Ionicons name="arrow-back" size={24} color="#fff" />
           </TouchableOpacity>
-
+        
           <Text style={styles.headerText}>Visits</Text>
-        </View>
+        
+          <View style={{ width: 24 }} />
+          </View>
 
         {/* TABS */}
         <View style={styles.tabRow}>
@@ -241,6 +239,14 @@ export default function Visits() {
             </>
           )}
         </ScrollView>
+
+        {/* 🔥 REFRESH BUTTON */}
+        <TouchableOpacity
+          style={styles.refreshBtn}
+          onPress={loadVisits}
+        >
+          <Ionicons name="refresh" size={24} color="#fff" />
+        </TouchableOpacity>
       </SafeAreaView>
     </>
   );
@@ -268,7 +274,7 @@ const styles = StyleSheet.create({
     height: 40,
     width: 40,
     justifyContent: "center",
-    alignContent: "center",
+    alignItems: "center",
   },
 
   headerText: {
@@ -363,5 +369,19 @@ const styles = StyleSheet.create({
     marginTop: 12,
     fontSize: 12,
     color: "#777",
+  },
+
+  /* 🔥 REFRESH BUTTON */
+  refreshBtn: {
+    position: "absolute",
+    bottom: 24,
+    right: 20,
+    backgroundColor: "#1B5E20",
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    justifyContent: "center",
+    alignItems: "center",
+    elevation: 4,
   },
 });

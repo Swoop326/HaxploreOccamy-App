@@ -14,9 +14,10 @@ import {
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 
 /* 🔥 BACKEND */
-const API_BASE_URL = "https://ed87-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://105b-103-97-104-149.ngrok-free.app";
 
 export default function VisitHistory() {
   const router = useRouter();
@@ -34,6 +35,8 @@ export default function VisitHistory() {
 
   const fetchHistory = async () => {
     try {
+      setLoading(true);
+
       const token = await getToken();
       if (!token) return;
 
@@ -74,10 +77,16 @@ export default function VisitHistory() {
       <SafeAreaView style={styles.safe}>
         {/* HEADER */}
         <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()}>
+            <Ionicons name="arrow-back" size={24} color="#fff" />
+          </TouchableOpacity>
+
           <Text style={styles.headerText}>Visit History</Text>
+
+          <View style={{ width: 24 }} />
         </View>
 
-        <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
+        <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
           {loading && (
             <ActivityIndicator
               size="large"
@@ -98,7 +107,9 @@ export default function VisitHistory() {
                   })
                 }
               >
-                <Text style={styles.title}>{v.personName || v.village}</Text>
+                <Text style={styles.title}>
+                  {v.personName || v.village}
+                </Text>
 
                 <Text style={styles.sub}>
                   {v.category} · {v.businessPotential}kg
@@ -107,7 +118,9 @@ export default function VisitHistory() {
                 <Text
                   style={[
                     styles.status,
-                    v.status === "completed" && { color: "#2E7D32" },
+                    v.status === "completed" && {
+                      color: "#2E7D32",
+                    },
                   ]}
                 >
                   {v.status.toUpperCase()}
@@ -119,6 +132,14 @@ export default function VisitHistory() {
             <Text style={styles.empty}>No visits found</Text>
           )}
         </ScrollView>
+
+        {/* 🔥 REFRESH BUTTON */}
+        <TouchableOpacity
+          style={styles.refreshBtn}
+          onPress={fetchHistory}
+        >
+          <Ionicons name="refresh" size={24} color="#fff" />
+        </TouchableOpacity>
       </SafeAreaView>
     </>
   );
@@ -137,6 +158,9 @@ const styles = StyleSheet.create({
   header: {
     backgroundColor: "#1B5E20",
     padding: 16,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
 
   headerText: {
@@ -174,5 +198,19 @@ const styles = StyleSheet.create({
     marginTop: 40,
     textAlign: "center",
     color: "#777",
+  },
+
+  /* 🔥 REFRESH BUTTON */
+  refreshBtn: {
+    position: "absolute",
+    bottom: 24,
+    right: 20,
+    backgroundColor: "#1B5E20",
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    justifyContent: "center",
+    alignItems: "center",
+    elevation: 4,
   },
 });

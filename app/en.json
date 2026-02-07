@@ -1,0 +1,16 @@
+{
+  "choose_language": "Choose Language",
+  "select_language": "Select the language you prefer",
+  "continue": "Continue →",
+
+  "login_title": "Login via OTP",
+  "select_role": "Select Role",
+  "admin": "Admin",
+  "distributor": "Distributor",
+  "distributor_code": "Distributor Code",
+  "mobile": "Mobile Number",
+  "send_otp": "Send OTP",
+  "sending": "Sending...",
+  "network_error": "Network Error",
+  "server_error": "Server not reachable"
+}

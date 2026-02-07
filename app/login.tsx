@@ -15,7 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 /* 🔥 NGROK BASE URL */
 const API_BASE_URL =
-  "https://ed87-103-97-104-149.ngrok-free.app";
+  "https://105b-103-97-104-149.ngrok-free.app";
 
 export default function Login() {
   const router = useRouter();
@@ -39,7 +39,6 @@ export default function Login() {
   const [loading, setLoading] =
     useState(false);
 
-  // ✅ Distributor Code state
   const [distributorCode, setDistributorCode] =
     useState("");
 
@@ -89,7 +88,6 @@ export default function Login() {
         return;
       }
 
-      // 👉 GO TO OTP SCREEN
       router.push({
         pathname: "/otp",
         params: {
@@ -101,7 +99,7 @@ export default function Login() {
               : "",
         },
       });
-    } catch (err) {
+    } catch {
       Alert.alert(
         "Network Error",
         "Server not reachable"
@@ -116,7 +114,13 @@ export default function Login() {
       {/* 🔙 BACK */}
       <TouchableOpacity
         style={styles.backBtn}
-        onPress={() => router.back()}
+        onPress={() => {
+          if (router.canGoBack()) {
+            router.back();
+          } else {
+            router.replace("/language");
+          }
+        }}
       >
         <Ionicons
           name="arrow-back"
@@ -134,7 +138,6 @@ export default function Login() {
         {lang === "hi" ? "हिंदी" : "English"}
       </Text>
 
-      {/* ROLE */}
       <Text style={styles.label}>
         Select Role
       </Text>
@@ -181,7 +184,6 @@ export default function Login() {
         </TouchableOpacity>
       </View>
 
-      {/* ✅ DISTRIBUTOR CODE */}
       {role === "distributor" && (
         <TextInput
           placeholder="Distributor Code"
@@ -193,7 +195,6 @@ export default function Login() {
         />
       )}
 
-      {/* MOBILE */}
       <View style={styles.mobileRow}>
         <TouchableOpacity
           style={styles.countryBox}
@@ -235,7 +236,6 @@ export default function Login() {
         />
       </View>
 
-      {/* SEND OTP */}
       <TouchableOpacity
         style={[
           styles.loginBtn,
@@ -255,6 +255,7 @@ export default function Login() {
     </View>
   );
 }
+
 
 const styles = StyleSheet.create({
   container: {
