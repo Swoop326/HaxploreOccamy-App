@@ -17,7 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
 /* 🔥 BACKEND */
-const API_BASE_URL = "https://5cb7-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://48ee-103-97-104-149.ngrok-free.app";
 
 export default function VisitHistory() {
   const router = useRouter();

@@ -18,8 +18,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 
 /* 🔥 YOUR BACKEND */
-const API_BASE_URL = "https://5cb7-103-97-104-149.ngrok-free.app";
-
+const API_BASE_URL = "https://48ee-103-97-104-149.ngrok-free.app";
+              
 export default function ManageDistributors() {
   const router = useRouter();
 

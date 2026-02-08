@@ -14,7 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
 /* 🔥 BACKEND BASE */
-const API_BASE_URL = "https://5cb7-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://48ee-103-97-104-149.ngrok-free.app";
 
 export default function AdminHome() {
   const router = useRouter();
@@ -99,13 +99,6 @@ export default function AdminHome() {
             </View>
 
             <View style={styles.summaryCard}>
-              <Text style={styles.summaryLabel}>Distance Today (KM)</Text>
-              <Text style={styles.summaryValue}>
-                {stats.todayDistance}
-              </Text>
-            </View>
-
-            <View style={styles.summaryCard}>
               <Text style={styles.summaryLabel}>Meetings Today</Text>
               <Text style={styles.summaryValue}>
                 {stats.meetingsToday}
@@ -124,13 +117,6 @@ export default function AdminHome() {
             <View style={styles.summaryCard}>
               <Text style={styles.summaryLabel}>B2B Sales</Text>
               <Text style={styles.summaryValue}>{stats.b2bSales}</Text>
-            </View>
-
-            <View style={styles.summaryCard}>
-              <Text style={styles.summaryLabel}>Farmers Converted</Text>
-              <Text style={styles.summaryValue}>
-                {stats.farmersConverted}
-              </Text>
             </View>
           </View>
 
@@ -184,30 +170,6 @@ export default function AdminHome() {
               View Reports & Analytics
             </Text>
           </TouchableOpacity>
-
-          {/* ================= STATE ACTIVITY ================= */}
-
-          <Text style={styles.sectionTitle}>State-wise Activity</Text>
-
-          {stateActivity.map((s, i) => (
-            <View key={i} style={styles.listCard}>
-              <Text style={styles.listTitle}>{s.state}</Text>
-              <Text style={styles.status}>{s.count}</Text>
-            </View>
-          ))}
-
-          {/* ================= MONTHLY ================= */}
-
-          <Text style={styles.sectionTitle}>Monthly Summary</Text>
-
-          {monthlySummary.map((m, i) => (
-            <View key={i} style={styles.listCard}>
-              <Text style={styles.listTitle}>{m.month}</Text>
-              <Text style={styles.listSub}>
-                {m.meetings} meetings · {m.volume} kg sold
-              </Text>
-            </View>
-          ))}
         </ScrollView>
       </SafeAreaView>
     </>
