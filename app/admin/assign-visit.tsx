@@ -24,7 +24,7 @@ import DateTimePicker, {
 } from "@react-native-community/datetimepicker";
 
 /* 🔥 BACKEND BASE */
-const API_BASE_URL = "https://48ee-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://haxploreoccamy-app-backend.onrender.com";
 
 export default function AssignVisit() {
   const router = useRouter();

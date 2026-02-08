@@ -19,7 +19,7 @@ import * as Location from "expo-location";
 import { WebView } from "react-native-webview";
 
 /* 🔥 BACKEND BASE */
-const API_BASE_URL = "https://48ee-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://haxploreoccamy-app-backend.onrender.com";
 
 export default function RouteMap() {
   const router = useRouter();

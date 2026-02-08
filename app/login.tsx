@@ -17,7 +17,7 @@ import i18n from "./i18n";
 
 /* 🔥 NGROK BASE URL */
 const API_BASE_URL =
-  "https://48ee-103-97-104-149.ngrok-free.app";
+  "https://haxploreoccamy-app-backend.onrender.com";
 
 export default function Login() {
   const router = useRouter();

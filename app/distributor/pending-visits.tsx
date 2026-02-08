@@ -13,7 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
-const API_BASE_URL = "https://48ee-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://haxploreoccamy-app-backend.onrender.com";
 
 type TabType = "pending" | "today" | "future";
 

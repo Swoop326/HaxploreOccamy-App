@@ -17,7 +17,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 /* 🔥 BACKEND */
-const API_BASE_URL = "https://48ee-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://haxploreoccamy-app-backend.onrender.com";
 
 export default function VisitDetail() {
   const { id } = useLocalSearchParams();
