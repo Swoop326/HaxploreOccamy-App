@@ -24,7 +24,7 @@ import DateTimePicker, {
 } from "@react-native-community/datetimepicker";
 
 /* 🔥 BACKEND BASE */
-const API_BASE_URL = "https://105b-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://5cb7-103-97-104-149.ngrok-free.app";
 
 export default function AssignVisit() {
   const router = useRouter();
@@ -295,10 +295,10 @@ export default function AssignVisit() {
 
 
           {/* VILLAGE */}
-          <Text style={styles.sectionTitle}>Village</Text>
+          <Text style={styles.sectionTitle}>Location ( Village, District, State )</Text>
 
           <TextInput
-            placeholder="Village name"
+            placeholder="e.g. Rampur, Nagpur, Maharashtra"
             style={styles.input}
             value={village}
             onChangeText={setVillage}

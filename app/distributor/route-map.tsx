@@ -9,49 +9,51 @@ import {
   TouchableOpacity,
   StatusBar,
   ActivityIndicator,
+  Alert,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import MapView, { Marker } from "react-native-maps";
+
+import * as Location from "expo-location";
+import { WebView } from "react-native-webview";
 
 /* 🔥 BACKEND BASE */
-const API_BASE_URL = "https://105b-103-97-104-149.ngrok-free.app";
-
-/* ================= DUMMY VISITS ================= */
-/* ❗ Replace later with backend API response */
-
-const DUMMY_VISITS = [
-  {
-    id: "1",
-    name: "Satara Retailer",
-    latitude: 17.6805,
-    longitude: 74.0183,
-  },
-  {
-    id: "2",
-    name: "Karad Shop",
-    latitude: 17.285,
-    longitude: 74.184,
-  },
-  {
-    id: "3",
-    name: "Pune Distributor",
-    latitude: 18.5204,
-    longitude: 73.8567,
-  },
-];
+const API_BASE_URL = "https://5cb7-103-97-104-149.ngrok-free.app";
 
 export default function RouteMap() {
   const router = useRouter();
 
   const [loading, setLoading] = useState(true);
   const [visits, setVisits] = useState<any[]>([]);
+  const [currentLocation, setCurrentLocation] =
+    useState<{ latitude: number; longitude: number } | null>(null);
 
   /* ================= TOKEN ================= */
 
   const getToken = async () => {
     return await AsyncStorage.getItem("authToken");
+  };
+
+  /* ================= LIVE LOCATION ================= */
+
+  const fetchLiveLocation = async () => {
+    const { status } =
+      await Location.requestForegroundPermissionsAsync();
+
+    if (status !== "granted") {
+      Alert.alert(
+        "Permission Required",
+        "Location access is required to show route map"
+      );
+      return;
+    }
+
+    const loc = await Location.getCurrentPositionAsync({});
+    setCurrentLocation({
+      latitude: loc.coords.latitude,
+      longitude: loc.coords.longitude,
+    });
   };
 
   /* ================= FETCH ROUTE VISITS ================= */
@@ -62,45 +64,126 @@ export default function RouteMap() {
 
       const token = await getToken();
 
-      /* 🔥 REAL API WILL GO HERE 🔥 */
-
-      /*
       const res = await fetch(
-        `${API_BASE_URL}/distributor/route-visits`,
+        `${API_BASE_URL}/distributor/map-visits`,
         {
           headers: {
-            Authorization: `Bearer ${token}`, // 👈 JWT ATTACHED HERE
+            Authorization: `Bearer ${token}`,
           },
         }
       );
 
       const data = await res.json();
-      setVisits(data.visits || []);
-      */
 
-      /* ✅ FOR NOW USING DUMMY DATA */
-      setTimeout(() => {
-        setVisits(DUMMY_VISITS);
-        setLoading(false);
-      }, 800);
+      if (!res.ok) {
+        Alert.alert("Error", data.message || "Failed to load visits");
+        return;
+      }
+
+      setVisits(data.visits || data || []);
     } catch {
+      Alert.alert("Network Error", "Server unreachable");
+    } finally {
       setLoading(false);
     }
   };
 
+  /* ================= LOAD ================= */
+
   useEffect(() => {
+    fetchLiveLocation();
     fetchRouteVisits();
   }, []);
+
+  /* ================= BUILD LEAFLET HTML ================= */
+
+  const buildMapHTML = () => {
+  if (!currentLocation) return "";
+
+  const markersJS = visits
+    .map(
+      (v) => `
+        const visitIcon = L.icon({
+          iconUrl: "https://maps.gstatic.com/mapfiles/ms2/micons/red.png",
+          iconSize: [32, 32],
+          iconAnchor: [16, 32],
+          popupAnchor: [0, -30],
+        });
+
+        L.marker(
+          [${v.location.coordinates[1]}, ${v.location.coordinates[0]}],
+          { icon: visitIcon }
+        )
+          .addTo(map)
+          .bindPopup("${v.village || "Visit"}");
+      `
+    )
+    .join("");
+
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      />
+      <style>
+        html, body, #map {
+          height: 100%;
+          margin: 0;
+        }
+      </style>
+    </head>
+    <body>
+      <div id="map"></div>
+
+      <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+      <script>
+        const map = L.map("map").setView(
+          [${currentLocation.latitude}, ${currentLocation.longitude}],
+          12
+        );
+
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+        }).addTo(map);
+
+        // 🔵 Distributor Icon
+        const distributorIcon = L.icon({
+          iconUrl: "https://maps.gstatic.com/mapfiles/ms2/micons/blue.png",
+          iconSize: [32, 32],
+          iconAnchor: [16, 32],
+          popupAnchor: [0, -30],
+        });
+
+        L.marker([
+          ${currentLocation.latitude},
+          ${currentLocation.longitude},
+        ], { icon: distributorIcon })
+          .addTo(map)
+          .bindPopup("📍 You are here")
+          .openPopup();
+
+        // 🔴 Visit Markers
+        ${markersJS}
+      </script>
+    </body>
+    </html>
+  `;
+};
+
 
   return (
     <>
       <StatusBar backgroundColor="#1B5E20" barStyle="light-content" />
 
-      {/* SAFE TOP */}
       <SafeAreaView edges={["top"]} style={styles.safeTop} />
 
       <SafeAreaView style={styles.safe}>
-        {/* ================= HEADER ================= */}
+        {/* HEADER */}
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()}>
             <Ionicons name="arrow-back" size={24} color="#fff" />
@@ -108,47 +191,31 @@ export default function RouteMap() {
 
           <Text style={styles.headerText}>Route Map</Text>
 
-          {/* spacer for centering */}
           <View style={{ width: 24 }} />
         </View>
 
-        {/* ================= MAP ================= */}
-
-        {loading ? (
+        {/* MAP */}
+        {loading || !currentLocation ? (
           <ActivityIndicator
             size="large"
             color="#1B5E20"
             style={{ marginTop: 40 }}
           />
         ) : (
-          <MapView
-            style={styles.map}
-            initialRegion={{
-              latitude: 18.2,
-              longitude: 73.9,
-              latitudeDelta: 2.5,
-              longitudeDelta: 2.5,
-            }}
-          >
-            {visits.map((v) => (
-              <Marker
-                key={v.id}
-                coordinate={{
-                  latitude: v.latitude,
-                  longitude: v.longitude,
-                }}
-                title={v.name}
-                description="Pending Visit"
-              />
-            ))}
-          </MapView>
+          <WebView
+            originWhitelist={["*"]}
+            source={{ html: buildMapHTML() }}
+            style={{ flex: 1 }}
+          />
         )}
 
-        {/* ================= REFRESH BUTTON ================= */}
-
+        {/* REFRESH */}
         <TouchableOpacity
           style={styles.refreshBtn}
-          onPress={fetchRouteVisits}
+          onPress={() => {
+            fetchLiveLocation();
+            fetchRouteVisits();
+          }}
         >
           <Ionicons name="refresh" size={24} color="#fff" />
         </TouchableOpacity>
@@ -181,11 +248,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
 
-  map: {
-    flex: 1,
-  },
-
-  /* 🔥 REFRESH BUTTON */
   refreshBtn: {
     position: "absolute",
     bottom: 24,

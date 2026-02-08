@@ -22,7 +22,7 @@ import * as Location from "expo-location";
 import * as ImagePicker from "expo-image-picker";
 
 /* 🔥 BACKEND BASE */
-const API_BASE_URL = "https://105b-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://5cb7-103-97-104-149.ngrok-free.app";
 
 export default function StartVisit() {
   const router = useRouter();

@@ -15,7 +15,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import i18n, { loadLanguage } from "./i18n";
 
 /* 🔥 NGROK BASE URL */
-const API_BASE_URL = "https://105b-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://5cb7-103-97-104-149.ngrok-free.app";
 
 export default function Otp() {
   const router = useRouter();

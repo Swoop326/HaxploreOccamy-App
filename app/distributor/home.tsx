@@ -17,10 +17,10 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import i18n from "../i18n"; // ✅ language only
+import i18n from "../i18n";
 
 /* 🔥 BACKEND BASE */
-const API_BASE_URL = "https://105b-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://5cb7-103-97-104-149.ngrok-free.app";
 
 export default function DistributorHome() {
   const router = useRouter();
@@ -69,10 +69,7 @@ export default function DistributorHome() {
       const token = await getToken();
 
       if (!token) {
-        Alert.alert(
-          i18n.t("auth_error"),
-          i18n.t("token_missing")
-        );
+        Alert.alert(i18n.t("auth_error"), i18n.t("token_missing"));
         return;
       }
 
@@ -115,6 +112,8 @@ export default function DistributorHome() {
     fetchDistributorMe();
   }, []);
 
+  /* ================= FIELD WORK TOGGLE ================= */
+
   const toggleFieldWork = async (value: boolean) => {
     try {
       setFieldWork(value);
@@ -124,8 +123,10 @@ export default function DistributorHome() {
 
       const endpoint = value ? "/work/start" : "/work/end";
 
+      const method = value ? "POST" : "PATCH"; // ✅ FIXED
+
       const res = await fetch(`${API_BASE_URL}${endpoint}`, {
-        method: "POST",
+        method,
         headers: {
           Authorization: `Bearer ${token}`,
         },

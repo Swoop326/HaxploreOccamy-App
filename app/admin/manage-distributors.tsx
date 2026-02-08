@@ -18,7 +18,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 
 /* 🔥 YOUR BACKEND */
-const API_BASE_URL = "https://105b-103-97-104-149.ngrok-free.app";
+const API_BASE_URL = "https://5cb7-103-97-104-149.ngrok-free.app";
 
 export default function ManageDistributors() {
   const router = useRouter();
@@ -52,8 +52,7 @@ export default function ManageDistributors() {
   /* ================= TOKEN ================= */
 
   const getToken = async () => {
-    const token = await AsyncStorage.getItem("authToken");
-    return token;
+    return await AsyncStorage.getItem("authToken");
   };
 
   /* ================= FETCH STATUS ================= */
@@ -64,9 +63,9 @@ export default function ManageDistributors() {
 
       const token = await getToken();
 
+      /** 1️⃣ GET DISTRIBUTORS */
       const res = await fetch(`${API_BASE_URL}/admin/distributors`, {
         headers: {
-          "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
       });
@@ -78,8 +77,45 @@ export default function ManageDistributors() {
         return;
       }
 
-      setDistributors(data.distributors || []);
-    } catch {
+      let list = data.distributors || data || [];
+
+      /** 2️⃣ GET WORK STATUS */
+      const statusRes = await fetch(`${API_BASE_URL}/work/status`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const statusJson = await statusRes.json();
+
+      let statusList: any[] = [];
+
+      if (Array.isArray(statusJson)) {
+        statusList = statusJson;
+      } else if (Array.isArray(statusJson.statuses)) {
+        statusList = statusJson.statuses;
+      } else if (Array.isArray(statusJson.distributors)) {
+        statusList = statusJson.distributors;
+      }
+
+      /** 3️⃣ MERGE BOTH */
+      const merged = list.map((d: any) => {
+        const found = statusList.find(
+          (s: any) => s.distributorCode === d.distributorCode
+        );
+
+        return {
+          ...d,
+          fieldWorkActive:
+            found?.fieldWorkActive ??
+            d.fieldWorkActive ??
+            false,
+        };
+      });
+
+      setDistributors(merged);
+    } catch (err) {
+      console.log("STATUS ERROR:", err);
       Alert.alert("Network Error", "Server unreachable");
     } finally {
       setStatusLoading(false);
@@ -318,9 +354,22 @@ export default function ManageDistributors() {
                     </View>
                   ))
               )}
+
+              {/* 🔄 REFRESH BUTTON */}
+              
             </>
           )}
         </ScrollView>
+        {/* 🔄 FIXED REFRESH BUTTON */}
+{activeTab === "status" && (
+  <TouchableOpacity
+    style={styles.refreshBtn}
+    onPress={fetchStatus}
+    disabled={statusLoading}
+  >
+    <Ionicons name="refresh" size={26} color="#fff" />
+  </TouchableOpacity>
+)}
       </SafeAreaView>
 
       {/* SUCCESS MODAL */}
@@ -348,7 +397,7 @@ export default function ManageDistributors() {
 /* ================= STYLES ================= */
 
 const styles = StyleSheet.create({
-  safeTop: { backgroundColor: "#1B5E20" }, 
+  safeTop: { backgroundColor: "#1B5E20" },
   safe: { flex: 1, backgroundColor: "#F4FBF7" },
 
   header: {
@@ -445,4 +494,18 @@ const styles = StyleSheet.create({
   listSub: { fontSize: 12, color: "#777" },
 
   status: { fontWeight: "700", color: "#2E7D32" },
+
+  refreshBtn: {
+  position: "absolute",
+  bottom: 60,
+  right: 20,
+  backgroundColor: "#1B5E20",
+  height: 56,
+  width: 56,
+  borderRadius: 28,
+  justifyContent: "center",
+  alignItems: "center",
+  elevation: 8,
+},
+
 });
